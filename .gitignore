@@ -1,0 +1,8 @@
+.DS_Store
+.build/
+.swiftpm/
+SafeCracker.app/
+SafeCracker-macOS.zip
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
