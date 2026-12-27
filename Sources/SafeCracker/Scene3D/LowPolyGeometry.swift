@@ -792,9 +792,9 @@ enum LowPolyGeometry {
         return root
     }
 
-    // MARK: - High-DPI Procedural Dial Face Texture
+    // MARK: - High-DPI Procedural Numberless Tactile Dial Face
 
-    static func makeDialFaceImage(tickCount: Int = VaultConfig.tickCount, isBlindMode: Bool) -> NSImage {
+    static func makeDialFaceImage(tickCount: Int = VaultConfig.tickCount) -> NSImage {
         let size = CGSize(width: 1024, height: 1024)
         let image = NSImage(size: size)
         image.lockFocus()
@@ -814,13 +814,13 @@ enum LowPolyGeometry {
         // Matte faceted radial background
         let colors = [
             NSColor(red: 0.17, green: 0.20, blue: 0.27, alpha: 1.0).cgColor,
-            NSColor(red: 0.11, green: 0.13, blue: 0.18, alpha: 1.0).cgColor
+            NSColor(red: 0.10, green: 0.12, blue: 0.17, alpha: 1.0).cgColor
         ] as CFArray
         if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0.0, 1.0]) {
             ctx.drawRadialGradient(gradient, startCenter: center, startRadius: 40, endCenter: center, endRadius: radius, options: [.drawsAfterEndLocation])
         }
 
-        // Subtle low-poly pie facet wedges for texture depth
+        // Subtle low-poly pie facet wedges for crisp rotation readability
         let wedgeCount = 20
         for i in 0..<wedgeCount {
             let a0 = CGFloat(i) / CGFloat(wedgeCount) * .pi * 2
@@ -829,84 +829,74 @@ enum LowPolyGeometry {
             ctx.move(to: center)
             ctx.addArc(center: center, radius: radius, startAngle: a0, endAngle: a1, clockwise: false)
             ctx.closePath()
-            let shade: CGFloat = (i % 2 == 0) ? 0.035 : 0.0
+            let shade: CGFloat = (i % 2 == 0) ? 0.045 : 0.0
             ctx.setFillColor(NSColor.white.withAlphaComponent(shade).cgColor)
             ctx.fillPath()
         }
 
-        // Outer golden hairline track
-        ctx.setStrokeColor(NSColor(red: 0.96, green: 0.74, blue: 0.26, alpha: isBlindMode ? 0.18 : 0.80).cgColor)
+        // Outer golden hairline ring + subtle inner compass ring
+        ctx.setStrokeColor(NSColor(red: 0.96, green: 0.74, blue: 0.26, alpha: 0.72).cgColor)
         ctx.setLineWidth(6)
         ctx.addArc(center: center, radius: radius * 0.935, startAngle: 0, endAngle: .pi * 2, clockwise: false)
         ctx.strokePath()
 
-        if !isBlindMode {
-            // Classic 0..99 bank vault dial: major ticks + numbers every 10, medium ticks every 5, fine ticks every 1
-            for i in 0..<tickCount {
-                let angle = (.pi / 2.0) - (CGFloat(i) / CGFloat(tickCount) * .pi * 2.0)
-                let isMajor = (i % VaultConfig.majorLabelStep == 0)
-                let isMedium = !isMajor && (i % VaultConfig.mediumTickStep == 0)
-                let outerR = radius * 0.90
-                let innerR: CGFloat
-                let lineWidth: CGFloat
-                let strokeColor: CGColor
+        ctx.setStrokeColor(NSColor(white: 1.0, alpha: 0.08).cgColor)
+        ctx.setLineWidth(3)
+        ctx.addArc(center: center, radius: radius * 0.72, startAngle: 0, endAngle: .pi * 2, clockwise: false)
+        ctx.strokePath()
 
-                if isMajor {
-                    innerR = radius * 0.785
-                    lineWidth = 7.0
-                    strokeColor = NSColor(red: 0.99, green: 0.82, blue: 0.40, alpha: 0.98).cgColor
-                } else if isMedium {
-                    innerR = radius * 0.82
-                    lineWidth = 4.2
-                    strokeColor = NSColor(red: 0.94, green: 0.84, blue: 0.58, alpha: 0.72).cgColor
-                } else {
-                    innerR = radius * 0.855
-                    lineWidth = 2.4
-                    strokeColor = NSColor(white: 0.84, alpha: 0.36).cgColor
-                }
+        // Classic 0..99 bank vault dial: major ticks + numbers every 10, medium ticks every 5, fine ticks every 1
+        for i in 0..<tickCount {
+            let angle = (.pi / 2.0) - (CGFloat(i) / CGFloat(tickCount) * .pi * 2.0)
+            let isMajor = (i % VaultConfig.majorTickStep == 0)
+            let isMedium = !isMajor && (i % VaultConfig.mediumTickStep == 0)
+            let outerR = radius * 0.90
+            let innerR: CGFloat
+            let lineWidth: CGFloat
+            let strokeColor: CGColor
 
-                let p0 = CGPoint(x: center.x + cos(angle) * innerR, y: center.y + sin(angle) * innerR)
-                let p1 = CGPoint(x: center.x + cos(angle) * outerR, y: center.y + sin(angle) * outerR)
-
-                ctx.beginPath()
-                ctx.move(to: p0)
-                ctx.addLine(to: p1)
-                ctx.setLineCap(.round)
-                ctx.setLineWidth(lineWidth)
-                ctx.setStrokeColor(strokeColor)
-                ctx.strokePath()
-
-                if isMajor {
-                    let labelR = radius * 0.675
-                    let textPos = CGPoint(x: center.x + cos(angle) * labelR, y: center.y + sin(angle) * labelR)
-                    let str = "\(i)" as NSString
-                    let font = NSFont.monospacedSystemFont(ofSize: 38, weight: .bold)
-                    let attrs: [NSAttributedString.Key: Any] = [
-                        .font: font,
-                        .foregroundColor: i == 0
-                            ? NSColor(red: 1.0, green: 0.84, blue: 0.38, alpha: 1.0)
-                            : NSColor(white: 0.92, alpha: 0.92)
-                    ]
-                    let textSize = str.size(withAttributes: attrs)
-                    ctx.saveGState()
-                    ctx.translateBy(x: textPos.x, y: textPos.y)
-                    ctx.rotate(by: angle - .pi / 2.0)
-                    str.draw(at: CGPoint(x: -textSize.width * 0.5, y: -textSize.height * 0.5), withAttributes: attrs)
-                    ctx.restoreGState()
-                }
+            if isMajor {
+                innerR = radius * 0.785
+                lineWidth = 7.0
+                strokeColor = NSColor(red: 0.99, green: 0.82, blue: 0.40, alpha: 0.96).cgColor
+            } else if isMedium {
+                innerR = radius * 0.82
+                lineWidth = 4.2
+                strokeColor = NSColor(red: 0.94, green: 0.84, blue: 0.58, alpha: 0.72).cgColor
+            } else {
+                innerR = radius * 0.855
+                lineWidth = 2.4
+                strokeColor = NSColor(white: 0.84, alpha: 0.36).cgColor
             }
-        } else {
-            // Blind mode subtle geometric compass ticks only (no numbers)
-            for i in 0..<10 {
-                let angle = CGFloat(i) / 10.0 * .pi * 2.0
-                let p0 = CGPoint(x: center.x + cos(angle) * radius * 0.81, y: center.y + sin(angle) * radius * 0.81)
-                let p1 = CGPoint(x: center.x + cos(angle) * radius * 0.88, y: center.y + sin(angle) * radius * 0.88)
-                ctx.beginPath()
-                ctx.move(to: p0)
-                ctx.addLine(to: p1)
-                ctx.setLineWidth(4)
-                ctx.setStrokeColor(NSColor(white: 0.7, alpha: 0.16).cgColor)
-                ctx.strokePath()
+
+            let p0 = CGPoint(x: center.x + cos(angle) * innerR, y: center.y + sin(angle) * innerR)
+            let p1 = CGPoint(x: center.x + cos(angle) * outerR, y: center.y + sin(angle) * outerR)
+
+            ctx.beginPath()
+            ctx.move(to: p0)
+            ctx.addLine(to: p1)
+            ctx.setLineCap(.round)
+            ctx.setLineWidth(lineWidth)
+            ctx.setStrokeColor(strokeColor)
+            ctx.strokePath()
+
+            if isMajor {
+                let labelR = radius * 0.675
+                let textPos = CGPoint(x: center.x + cos(angle) * labelR, y: center.y + sin(angle) * labelR)
+                let str = "\(i)" as NSString
+                let font = NSFont.monospacedSystemFont(ofSize: 38, weight: .bold)
+                let attrs: [NSAttributedString.Key: Any] = [
+                    .font: font,
+                    .foregroundColor: i == 0
+                        ? NSColor(red: 1.0, green: 0.84, blue: 0.38, alpha: 1.0)
+                        : NSColor(white: 0.92, alpha: 0.92)
+                ]
+                let textSize = str.size(withAttributes: attrs)
+                ctx.saveGState()
+                ctx.translateBy(x: textPos.x, y: textPos.y)
+                ctx.rotate(by: angle - .pi / 2.0)
+                str.draw(at: CGPoint(x: -textSize.width * 0.5, y: -textSize.height * 0.5), withAttributes: attrs)
+                ctx.restoreGState()
             }
         }
 

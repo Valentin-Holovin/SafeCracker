@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import Foundation
 import SwiftUI
@@ -13,7 +14,6 @@ final class SafeGameEngine: ObservableObject {
     @Published var attemptsLeft: Int = VaultConfig.maxAttempts
     @Published var elapsedTime: TimeInterval = 0.0
     @Published var forcePressure: Double = 0.0
-    @Published var isBlindMode: Bool = false
     @Published var isMuted: Bool = false {
         didSet { sound.isMuted = isMuted }
     }
@@ -31,15 +31,51 @@ final class SafeGameEngine: ObservableObject {
     private var timer: Timer?
     private var timerStarted = false
     private var lastTickTime: Date = .distantPast
+    private var lastOnTargetTime: Date = .distantPast
     private var wrongWayTicks: Int = 0
-    private var passedTargetInCorrectDir: Bool = false
+    private var engagedTargetZone: Bool = false
+    private var isRumblingOnTarget: Bool = false
+    private var resignObserver: NSObjectProtocol?
+    private var becomeActiveObserver: NSObjectProtocol?
 
-    private let bestTimeKey = "SafeCracker.bestTime99.v1"
+    private let bestTimeKey = "SafeCracker.bestTimeTactile99.v1"
     private let vaultsCrackedKey = "SafeCracker.vaultsCracked.v1"
 
     init() {
         loadStats()
+        setupAppLifecycleObservers()
         startNewVault(animatedDoorClose: false)
+    }
+
+    deinit {
+        if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
+        if let becomeActiveObserver { NotificationCenter.default.removeObserver(becomeActiveObserver) }
+    }
+
+    private func setupAppLifecycleObservers() {
+        // Automatically pause trackpad rumble if user switches to another app
+        resignObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.haptics.stopTargetRumble()
+            }
+        }
+
+        // Resume target rumble cleanly if user returns while still parked on the secret digit
+        becomeActiveObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.phase == .playing, self.isRumblingOnTarget,
+                      let target = self.activeTarget, self.currentTick == target else { return }
+                self.haptics.startTargetRumble()
+            }
+        }
     }
 
     var activeDirection: TurnDirection {
@@ -56,6 +92,7 @@ final class SafeGameEngine: ObservableObject {
 
     func startNewVault(animatedDoorClose: Bool = true) {
         stopTimer()
+        stopTargetRumble()
         timerStarted = false
         elapsedTime = 0.0
         phase = .playing
@@ -63,11 +100,12 @@ final class SafeGameEngine: ObservableObject {
         attemptsLeft = VaultConfig.maxAttempts
         wrongDirectionWarning = false
         wrongWayTicks = 0
-        passedTargetInCorrectDir = false
+        engagedTargetZone = false
+        lastOnTargetTime = .distantPast
         flash = .none
         forcePressure = 0.0
 
-        // Generate 3 well-spaced secret numbers from 0 to 99 (R -> L -> R)
+        // Generate 3 well-spaced hidden positions from 0 to 99 (R -> L -> R)
         let count = VaultConfig.pinCount
         let ticks = VaultConfig.tickCount
         var combo: [Int] = []
@@ -82,7 +120,7 @@ final class SafeGameEngine: ObservableObject {
             while tries < 40 {
                 let prev = combo.last ?? currentTick
                 let dist = circularDistance(from: prev, to: candidate, total: ticks)
-                if dist >= 14 && !combo.contains(candidate) {
+                if dist >= 18 && !combo.contains(candidate) {
                     break
                 }
                 candidate = Int.random(in: 0..<ticks)
@@ -96,18 +134,11 @@ final class SafeGameEngine: ObservableObject {
         let nextCandidates = LootItem.allCases.filter { $0 != currentLoot }
         currentLoot = nextCandidates.randomElement() ?? .goldenDuck
 
-        sceneController.updateDialTextureIfNeeded(isBlindMode: isBlindMode)
         sceneController.setLoot(currentLoot)
         sceneController.setDoorOpen(false, animated: animatedDoorClose)
-        sceneController.updateBezelFeedback(.none, warmIntensity: 0.0)
+        sceneController.updateBezelFeedback(.none)
         sceneController.updateForcePressure(0.0)
         syncTickFromAngle(triggerFeedback: false, deltaDegrees: 0)
-    }
-
-    func toggleBlindMode() {
-        haptics.playUIClick()
-        isBlindMode.toggle()
-        sceneController.updateDialTextureIfNeeded(isBlindMode: isBlindMode)
     }
 
     func toggleMute() {
@@ -115,7 +146,7 @@ final class SafeGameEngine: ObservableObject {
         isMuted.toggle()
     }
 
-    // MARK: - Dial Rotation & Haptics
+    // MARK: - Dial Rotation & Pure-Vibration Navigation (100% Public App Store SDK)
 
     /// Rotates the dial by `deltaDegrees` (positive = clockwise, negative = counter-clockwise).
     func rotateDial(byDegrees deltaDegrees: Double) {
@@ -154,9 +185,13 @@ final class SafeGameEngine: ObservableObject {
         let newTick = ((-rawSteps) % total + total) % total
 
         guard newTick != currentTick else { return }
+        let prevTick = currentTick
         currentTick = newTick
 
-        guard triggerFeedback, let target = activeTarget else { return }
+        guard triggerFeedback, let target = activeTarget else {
+            stopTargetRumble()
+            return
+        }
 
         let turningClockwise = deltaDegrees > 0
         let matchesRequiredDirection =
@@ -164,48 +199,72 @@ final class SafeGameEngine: ObservableObject {
             (activeDirection == .counterClockwise && !turningClockwise)
 
         let dist = circularDistance(from: newTick, to: target, total: total)
+        let sweptTarget = didSweepOver(target: target, from: prevTick, to: newTick, clockwise: turningClockwise, total: total)
 
         if matchesRequiredDirection {
             wrongWayTicks = 0
             if wrongDirectionWarning {
                 wrongDirectionWarning = false
             }
+            if dist <= 6 || sweptTarget {
+                engagedTargetZone = true
+            }
         } else {
-            // Allow gentle micro-nudging back within 4 ticks of target without nagging
-            if dist > 4 {
+            // Allow gentle micro-nudging back within ±5 ticks after passing the pin
+            if dist > 5 {
+                engagedTargetZone = false
                 wrongWayTicks += 1
-                if wrongWayTicks >= 6 {
+                if wrongWayTicks >= 4 {
                     wrongDirectionWarning = true
                 }
             }
         }
 
-        // Never throttle the secret target pin so fast spinning through 0..99 never misses it!
-        if newTick == target && (matchesRequiredDirection || passedTargetInCorrectDir || dist == 0) {
-            if matchesRequiredDirection {
-                passedTargetInCorrectDir = true
-            }
-            lastTickTime = Date()
-            haptics.playTargetPinDrop()
-            sound.playTargetPin()
-            triggerTransientFlash(.hotPin, duration: 0.25)
+        let now = Date()
+        let canPlayUniformClick = now.timeIntervalSince(lastTickTime) >= 0.018
+
+        // Case A: Landed directly on the secret digit -> start unmistakable 31 Hz continuous rumble!
+        if newTick == target && (matchesRequiredDirection || engagedTargetZone) {
+            lastTickTime = now
+            lastOnTargetTime = now
+            isRumblingOnTarget = true
+            haptics.startTargetRumble()
+            sound.playDialTick()
             return
         }
 
-        // Throttle regular ticks slightly on ultra-fast spins
-        let now = Date()
-        guard now.timeIntervalSince(lastTickTime) >= 0.014 else { return }
+        // Moved off the exact digit -> immediately return to dead silence!
+        stopTargetRumble()
+
+        // Case B: Fast spin swept right over the secret digit -> fire unmistakable burst so you feel it!
+        if sweptTarget && (matchesRequiredDirection || engagedTargetZone) {
+            lastTickTime = now
+            haptics.playTargetSweepImpact()
+            sound.playDialTick()
+            return
+        }
+
+        guard canPlayUniformClick else { return }
         lastTickTime = now
 
-        if dist <= 2 {
-            haptics.playWarmTick()
-            sound.playWarmTick()
-            let warmth = dist == 1 ? 0.80 : 0.40
-            sceneController.updateBezelFeedback(.warm, warmIntensity: warmth)
-        } else {
-            haptics.playDialTick()
+        // Case C: Spinning the wrong direction -> subtle dry ratchet tells your hand to reverse
+        if wrongDirectionWarning && !matchesRequiredDirection {
+            if wrongWayTicks % 4 == 0 {
+                haptics.playWrongDirectionRatchet()
+                sound.playDialTick()
+            }
+            return
+        }
+
+        // Case D: Maximum Contrast — Pure Silence vs Target!
+        // - Non-matching positions (>2 ticks away): 100% SILENT on the trackpad (glass-smooth!)
+        // - Immediate 1..2 tick approach: single subtle tick so you know to slow down
+        if dist <= 2 && (matchesRequiredDirection || engagedTargetZone) {
+            haptics.playApproachTick(distance: dist)
             sound.playDialTick()
-            sceneController.updateBezelFeedback(.none, warmIntensity: 0.0)
+        } else {
+            // Uniform quiet audio tick only (zero trackpad vibration!)
+            sound.playDialTick()
         }
     }
 
@@ -217,28 +276,40 @@ final class SafeGameEngine: ObservableObject {
             startTimer()
         }
 
-        if currentTick == target {
+        // Refresh on-target timestamp while actively rumbling on target
+        if isRumblingOnTarget && currentTick == target {
+            lastOnTargetTime = Date()
+        }
+
+        // Accept exact hit, OR 140ms anti-slip grace if fingertip wiggled ±1 tick in the instant of pressing
+        let dist = circularDistance(from: currentTick, to: target, total: VaultConfig.tickCount)
+        let recentlyOnTarget = Date().timeIntervalSince(lastOnTargetTime) <= 0.14 && dist <= 1
+
+        if currentTick == target || recentlyOnTarget {
+            stopTargetRumble()
             lockedCount += 1
             wrongDirectionWarning = false
             wrongWayTicks = 0
-            passedTargetInCorrectDir = false
+            engagedTargetZone = false
+            lastOnTargetTime = .distantPast
 
             if lockedCount >= combination.count {
                 triggerVaultCrackSuccess()
             } else {
                 haptics.playPinLocked()
                 sound.playPinLocked()
-                triggerTransientFlash(.lockSuccess, duration: 0.36)
+                triggerOutcomeFlash(.lockSuccess, duration: 0.36)
             }
         } else {
             attemptsLeft = max(0, attemptsLeft - 1)
             haptics.playWrongAttempt()
             sound.playWrongAttempt()
             sceneController.playErrorShake()
-            triggerTransientFlash(.wrongAttempt, duration: 0.42)
+            triggerOutcomeFlash(.wrongAttempt, duration: 0.42)
 
             if attemptsLeft == 0 {
                 stopTimer()
+                stopTargetRumble()
                 phase = .failed
             }
         }
@@ -246,10 +317,11 @@ final class SafeGameEngine: ObservableObject {
 
     private func triggerVaultCrackSuccess() {
         stopTimer()
+        stopTargetRumble()
         phase = .unlocking
         haptics.playVaultUnlock()
         sound.playVaultOpen()
-        sceneController.updateBezelFeedback(.lockSuccess, warmIntensity: 1.0)
+        sceneController.updateBezelFeedback(.lockSuccess)
         sceneController.setDoorOpen(true, animated: true)
 
         vaultsCracked += 1
@@ -268,19 +340,38 @@ final class SafeGameEngine: ObservableObject {
         }
     }
 
-    private func triggerTransientFlash(_ newFlash: FeedbackFlash, duration: TimeInterval) {
+    private func triggerOutcomeFlash(_ newFlash: FeedbackFlash, duration: TimeInterval) {
         flash = newFlash
-        sceneController.updateBezelFeedback(newFlash, warmIntensity: newFlash == .hotPin ? 1.0 : 0.0)
+        sceneController.updateBezelFeedback(newFlash)
         DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in
             guard let self, self.flash == newFlash else { return }
             self.flash = .none
             if self.phase == .playing {
-                self.sceneController.updateBezelFeedback(.none, warmIntensity: 0.0)
+                self.sceneController.updateBezelFeedback(.none)
             }
         }
     }
 
-    // MARK: - Timer & Persistence
+    private func stopTargetRumble() {
+        isRumblingOnTarget = false
+        haptics.stopTargetRumble()
+    }
+
+    // MARK: - Helpers & Persistence
+
+    private func didSweepOver(target: Int, from prev: Int, to next: Int, clockwise: Bool, total: Int) -> Bool {
+        let step = clockwise ? -1 : 1
+        var cursor = prev
+        var steps = 0
+        while cursor != next && steps < 12 {
+            cursor = (cursor + step + total) % total
+            steps += 1
+            if cursor == target {
+                return true
+            }
+        }
+        return false
+    }
 
     private func startTimer() {
         timerStarted = true

@@ -55,8 +55,9 @@ final class InteractiveVaultSCNView: SCNView {
     private var mouseDownPoint: CGPoint = .zero
     private var totalMouseDragDistance: CGFloat = 0
 
-    // Force Touch state
+    // Force Touch state & anti-slip lock
     private var lastPressureStage: Int = 0
+    private var isPressingToLock = false
     private var triggeredForceLockInCurrentPress = false
 
     override init(frame frameRect: NSRect, options: [String: Any]? = nil) {
@@ -99,8 +100,8 @@ final class InteractiveVaultSCNView: SCNView {
     }
 
     override func touchesMoved(with event: NSEvent) {
-        // While mouse-dragging, let mouseDragged drive rotation cleanly without double-counting
-        guard !isMouseDragging else { return }
+        // Freeze rotation while pressing down to Force Click or while mouse-dragging
+        guard !isMouseDragging, !isPressingToLock else { return }
 
         let touches = event.touches(matching: .touching, in: self)
         // If 2+ fingers are touching, let scrollWheel handle it cleanly
@@ -166,6 +167,9 @@ final class InteractiveVaultSCNView: SCNView {
     }
 
     override func mouseDragged(with event: NSEvent) {
+        // Freeze rotation once user pushes firmly toward Force Click so fingertip squish never slips off the pin
+        guard !isPressingToLock else { return }
+
         let pt = convert(event.locationInWindow, from: nil)
         let stepDist = hypot(pt.x - mouseDownPoint.x, pt.y - mouseDownPoint.y)
         totalMouseDragDistance = max(totalMouseDragDistance, stepDist)
@@ -185,6 +189,7 @@ final class InteractiveVaultSCNView: SCNView {
     override func mouseUp(with event: NSEvent) {
         let wasSimpleClick = totalMouseDragDistance < 7.0
         isMouseDragging = false
+        isPressingToLock = false
         lastMouseAngle = nil
         onForcePressure?(0.0)
         lastPressureStage = 0
@@ -198,6 +203,9 @@ final class InteractiveVaultSCNView: SCNView {
     override func pressureChange(with event: NSEvent) {
         let stage = event.stage
         let pressure = Double(event.pressure)
+
+        // Freeze dial rotation once pressing down firmly toward Force Click
+        isPressingToLock = (stage >= 2) || (stage == 1 && pressure > 0.30)
 
         // Smoothly map stage 1 (0..0.55) and stage 2 (0.55..1.0) for visual 3D hub depression
         let normalized: Double

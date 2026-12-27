@@ -3,6 +3,7 @@
 .swiftpm/
 SafeCracker.app/
 SafeCracker-macOS.zip
+promo/
 *.xcodeproj
 *.xcworkspace
 xcuserdata/

@@ -19,7 +19,6 @@ final class VaultSceneController {
     private let sparklesContainerNode = SCNNode()
     private let interiorLightNode = SCNNode()
 
-    private var currentBlindMode = false
     private var isDoorOpen = false
 
     private let hingeX: CGFloat = -1.62
@@ -321,7 +320,7 @@ final class VaultSceneController {
         faceMat.lightingModel = .physicallyBased
         faceMat.metalness.contents = 0.22
         faceMat.roughness.contents = 0.52
-        faceMat.diffuse.contents = LowPolyGeometry.makeDialFaceImage(isBlindMode: false)
+        faceMat.diffuse.contents = LowPolyGeometry.makeDialFaceImage()
         facePlane.materials = [faceMat]
 
         dialFaceNode.geometry = facePlane
@@ -411,15 +410,7 @@ final class VaultSceneController {
         SCNTransaction.commit()
     }
 
-    func updateDialTextureIfNeeded(isBlindMode: Bool) {
-        guard isBlindMode != currentBlindMode else { return }
-        currentBlindMode = isBlindMode
-
-        let img = LowPolyGeometry.makeDialFaceImage(isBlindMode: isBlindMode)
-        dialFaceNode.geometry?.firstMaterial?.diffuse.contents = img
-    }
-
-    func updateBezelFeedback(_ flash: FeedbackFlash, warmIntensity: Double) {
+    func updateBezelFeedback(_ flash: FeedbackFlash) {
         guard let mat = glowRingNode.geometry?.firstMaterial else { return }
         let emission: NSColor
         switch flash {
@@ -427,17 +418,12 @@ final class VaultSceneController {
             emission = NSColor(red: 0.12, green: 0.95, blue: 0.52, alpha: 1.0)
         case .wrongAttempt:
             emission = NSColor(red: 1.0, green: 0.16, blue: 0.18, alpha: 1.0)
-        case .hotPin:
-            emission = NSColor(red: 1.0, green: 0.78, blue: 0.18, alpha: 1.0)
-        case .warm:
-            let g = CGFloat(0.45 + warmIntensity * 0.45)
-            emission = NSColor(red: g * 1.1, green: g * 0.75, blue: 0.12, alpha: 1.0)
         case .none:
-            let base = CGFloat(0.32 + warmIntensity * 0.35)
-            emission = NSColor(red: base * 1.15, green: base * 0.78, blue: 0.10, alpha: 1.0)
+            // Constant calm brass glow — ZERO visual target hints while searching!
+            emission = NSColor(red: 0.36, green: 0.25, blue: 0.04, alpha: 1.0)
         }
         SCNTransaction.begin()
-        SCNTransaction.animationDuration = 0.12
+        SCNTransaction.animationDuration = 0.14
         mat.emission.contents = emission
         SCNTransaction.commit()
     }

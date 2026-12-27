@@ -54,12 +54,11 @@ struct TumblerTileView: View {
     let value: Int
     let isLocked: Bool
     let isActive: Bool
-    let isCompact: Bool
 
     var body: some View {
         ZStack {
             // Base faceted tile
-            CutCornerShape(cut: isCompact ? 8 : 10)
+            CutCornerShape(cut: 10)
                 .fill(
                     isLocked
                         ? LinearGradient(
@@ -82,7 +81,7 @@ struct TumblerTileView: View {
                 )
                 .overlay(
                     // Subtle diagonal low-poly facet highlight
-                    CutCornerShape(cut: isCompact ? 8 : 10)
+                    CutCornerShape(cut: 10)
                         .fill(
                             LinearGradient(
                                 colors: [Color.white.opacity(isLocked ? 0.26 : 0.08), Color.clear],
@@ -92,7 +91,7 @@ struct TumblerTileView: View {
                         )
                 )
                 .overlay(
-                    CutCornerShape(cut: isCompact ? 8 : 10)
+                    CutCornerShape(cut: 10)
                         .strokeBorder(
                             isLocked
                                 ? Color(red: 1.0, green: 0.92, blue: 0.62).opacity(0.85)
@@ -121,7 +120,7 @@ struct TumblerTileView: View {
                     .shadow(color: isLocked ? Color(red: 0.18, green: 0.96, blue: 0.60).opacity(0.9) : .clear, radius: 5)
 
                 Text(isLocked ? String(format: "%02d", value) : "??")
-                    .font(.system(size: isCompact ? 22 : 27, weight: .heavy, design: .monospaced))
+                    .font(.system(size: 27, weight: .heavy, design: .monospaced))
                     .foregroundStyle(
                         isLocked
                             ? Color(red: 0.11, green: 0.13, blue: 0.18)
@@ -130,7 +129,7 @@ struct TumblerTileView: View {
             }
             .padding(.top, 2)
         }
-        .frame(width: isCompact ? 68 : 82, height: isCompact ? 62 : 70)
+        .frame(width: 82, height: 70)
         .scaleEffect(isLocked ? 1.03 : 1.0)
         .animation(.spring(response: 0.28, dampingFraction: 0.62), value: isLocked)
         .animation(.easeOut(duration: 0.2), value: isActive)

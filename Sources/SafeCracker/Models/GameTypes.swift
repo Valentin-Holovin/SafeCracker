@@ -2,11 +2,11 @@ import Foundation
 import SwiftUI
 
 enum VaultConfig {
-    static let tickCount: Int = 100      // 0...99
-    static let pinCount: Int = 3         // 3 secret numbers
+    static let tickCount: Int = 100      // 0...99 hidden positions
+    static let pinCount: Int = 3         // 3 secret tumblers
     static let maxAttempts: Int = 3
-    static let majorLabelStep: Int = 10  // 0, 10, 20 ... 90
-    static let mediumTickStep: Int = 5   // 5, 15, 25 ... 95
+    static let majorTickStep: Int = 10
+    static let mediumTickStep: Int = 5
 }
 
 enum TurnDirection: Equatable {
@@ -70,6 +70,4 @@ enum FeedbackFlash: Equatable {
     case none
     case lockSuccess
     case wrongAttempt
-    case warm
-    case hotPin
 }

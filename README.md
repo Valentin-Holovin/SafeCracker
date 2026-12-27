@@ -1,17 +1,16 @@
 # SafeCracker
 
-A tactile, low-poly 3D combination safe-cracking mini-game built natively for macOS. Feel the brass tumblers drop right under your fingertips using your MacBook's **Force Touch trackpad & Taptic Engine** — even with your eyes closed.
+A tactile, low-poly 3D combination safe-cracking mini-game built natively for macOS. Feel the secret combination drop right under your fingertips using your MacBook's **Force Touch trackpad & Taptic Engine** — with zero visual or audio spoilers.
 
 ---
 
 ## Features
 
 - **Classic `00–99` Bank Vault Dial:** Crack a 3-number combination (`↻ Clockwise → ↺ Counter-Clockwise → ↻ Clockwise`) in 3 attempts.
-- **Taptic Engine Feel:** Crisp mechanical ticks on every notch, subtle tension as you approach the target, and an unmistakable heavy double-thud when the secret pin drops.
-- **Procedural Audio + Vibrate-Only Mode:** 100% synthesized metallic clicks, brass drops, retracting bolts, and chimes via `AVAudioEngine` — or mute sound in one click to play purely by touch.
-- **Blind Mode:** Hide the numbers on the dial and crack the vault entirely by feel.
-- **Native Low-Poly 3D Vault:** Procedurally generated flat-shaded SceneKit 3D safe with retracting bolts, swinging vault door, stamped 24K gold ingots, coins, and collectible low-poly treasures (Golden Ducky, Bullion Stack, Vault Crystal, Lucky Vault Cat).
-- **Zero Dependencies & Tiny Footprint:** Native Swift + SwiftUI + SceneKit (~1 MB app), no Accessibility permissions required.
+- **Pure-Vibration Target Discovery:** No flashing hints and no audio tells — non-matching positions glide smoothly with zero trackpad vibration, a gentle tick warns 1–2 notches before the target, and the exact secret digit unleashes an unmistakable continuous **~31 Hz resonant rumble** right under your fingertip (with automatic pause if you switch windows).
+- **Force Touch Anti-Slip Lock:** Push deeper on the trackpad (or click / press `Space`) to lock the digit — dial rotation freezes during Force Press so your fingertip never slips off the secret number.
+- **Native Low-Poly 3D Vault:** Procedurally generated flat-shaded SceneKit 3D safe with retracting bolts, swinging vault door, stamped 24K gold ingots, gold coin stacks, and collectible low-poly treasures (Golden Ducky, Bullion Stack, Vault Crystal, Lucky Vault Cat).
+- **100% Public Apple SDK & App Store Ready:** Built exclusively with native Swift, SwiftUI, SceneKit, AVFoundation, and public AppKit `NSHapticFeedbackManager` — zero third-party dependencies, zero private APIs, ~1 MB footprint.
 
 ---
 
@@ -19,11 +18,11 @@ A tactile, low-poly 3D combination safe-cracking mini-game built natively for ma
 
 1. Download **`SafeCracker-macOS.zip`** from the [**Latest Release**](https://github.com/Valentin-Holovin/SafeCracker/releases/latest) page.
 2. Unzip the archive and move **`SafeCracker.app`** to your Applications folder (or run it anywhere).
-3. **First launch (unsigned indie app):** macOS Gatekeeper may warn that the app is from an unidentified developer. To open it cleanly:
+3. **First launch (unsigned GitHub build):** macOS Gatekeeper may warn that the app is from an unidentified developer. To open it cleanly:
    - **Option A (Terminal):**
      ```bash
-     xattr -cr /path/to/SafeCracker.app
-     open /path/to/SafeCracker.app
+     xattr -cr ~/Downloads/SafeCracker.app
+     open ~/Downloads/SafeCracker.app
      ```
    - **Option B (System Settings):** Try opening `SafeCracker.app` → open **System Settings → Privacy & Security** → click **Open Anyway**.
 
@@ -39,7 +38,6 @@ A tactile, low-poly 3D combination safe-cracking mini-game built natively for ma
 | **Fine-tune ±1 tick** | `←` / `→` arrow keys |
 | **Lock a digit** | **Force Press** (deep click) on the trackpad, regular click, or `Space` / `Return` |
 | **Vibrate-Only Mode** | Speaker / Vibrate button in the top bar |
-| **Blind Mode** | Eye button in the top bar |
 | **Keep Above Windows** | Pin button in the top bar |
 
 ---
@@ -63,10 +61,10 @@ The build script compiles a release binary, generates the low-poly `AppIcon.icns
 ## Быстрый запуск (RU)
 
 1. Скачай **`SafeCracker-macOS.zip`** со страницы [**Releases**](https://github.com/Valentin-Holovin/SafeCracker/releases/latest) и распакуй `SafeCracker.app`.
-2. Так как приложение не подписано платным сертификатом Apple Developer, при первом запуске macOS может показать предупреждение — сними карантин одной командой в Терминале:
+2. При первом запуске GitHub-сборки macOS может показать предупреждение Gatekeeper — сними карантин одной командой в Терминале:
    ```bash
    xattr -cr ~/Downloads/SafeCracker.app
    open ~/Downloads/SafeCracker.app
    ```
    *(Либо: Системные настройки → Конфиденциальность и безопасность → «Всё равно открыть».)*
-3. **Как играть:** крути диск круговыми движениями по трекпаду (или скроллом двумя пальцами) в указанном направлении (`↻ → ↺ → ↻`). На секретной цифре трекпад сделает отчётливый тяжёлый двойной стук — продави трекпад (**Force Touch**), кликни или нажми `Space`, чтобы зафиксировать цифру.
+3. **Как играть:** крути диск `00–99` круговыми движениями по трекпаду (или скроллом двумя пальцами) в указанном направлении (`↻ → ↺ → ↻`). Никаких визуальных или звуковых подсказок нет — на «пустых» цифрах трекпад молчит, а ровно на секретной цифре начинает отчётливо **вибрировать под пальцем**. Поймал вибрацию — продави трекпад (**Force Touch**), кликни или нажми `Space`.

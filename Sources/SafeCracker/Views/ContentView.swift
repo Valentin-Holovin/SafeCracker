@@ -114,18 +114,9 @@ struct ContentView: View {
                     systemName: engine.isMuted ? "iphone.radiowaves.left.and.right" : "speaker.wave.2.fill",
                     isActive: engine.isMuted,
                     activeColor: Color(red: 0.96, green: 0.74, blue: 0.26),
-                    tooltip: engine.isMuted ? "Vibrate Only (Sound Off)" : "Sound + Haptics On"
+                    tooltip: engine.isMuted ? "Vibrate Only (Sound Off)" : "Uniform Clicks + Haptics"
                 ) {
                     engine.toggleMute()
-                }
-
-                FacetedIconButton(
-                    systemName: engine.isBlindMode ? "eye.slash.fill" : "eye.fill",
-                    isActive: engine.isBlindMode,
-                    activeColor: Color(red: 0.45, green: 0.78, blue: 1.0),
-                    tooltip: engine.isBlindMode ? "Blind Mode On (Pure Feel!)" : "Toggle Blind Mode"
-                ) {
-                    engine.toggleBlindMode()
                 }
 
                 FacetedIconButton(
@@ -141,14 +132,12 @@ struct ContentView: View {
     }
 
     private var tumblerRow: some View {
-        let isCompact = engine.combination.count >= 4
-        return HStack(spacing: isCompact ? 8 : 12) {
+        HStack(spacing: 12) {
             ForEach(Array(engine.combination.enumerated()), id: \.offset) { idx, digit in
                 TumblerTileView(
                     value: digit,
                     isLocked: idx < engine.lockedCount,
-                    isActive: idx == engine.lockedCount && engine.phase == .playing,
-                    isCompact: isCompact
+                    isActive: idx == engine.lockedCount && engine.phase == .playing
                 )
             }
         }
@@ -179,24 +168,12 @@ struct ContentView: View {
 
     private var centerReadoutOverlay: some View {
         let scale = 1.0 - engine.forcePressure * 0.08
-        return Group {
-            if engine.isBlindMode {
-                Image(systemName: "hand.tap.fill")
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundStyle(Color.white.opacity(0.28 + engine.forcePressure * 0.45))
-            } else {
-                Text(String(format: "%02d", engine.currentTick))
-                    .font(.system(size: 32, weight: .heavy, design: .monospaced))
-                    .foregroundStyle(
-                        engine.flash == .hotPin
-                            ? Color(red: 1.0, green: 0.86, blue: 0.42)
-                            : Color.white.opacity(0.94)
-                    )
-                    .shadow(color: Color.black.opacity(0.55), radius: 3, y: 1)
-            }
-        }
-        .scaleEffect(scale)
-        .offset(y: 1)
+        return Text(String(format: "%02d", engine.currentTick))
+            .font(.system(size: 32, weight: .heavy, design: .monospaced))
+            .foregroundStyle(Color.white.opacity(0.94))
+            .shadow(color: Color.black.opacity(0.55), radius: 3, y: 1)
+            .scaleEffect(scale)
+            .offset(y: 1)
     }
 
     private var victoryOverlay: some View {
@@ -280,7 +257,7 @@ struct ContentView: View {
             }
 
             HStack {
-                Text("Circle on trackpad or scroll  •  Force press / Click / Space to lock")
+                Text("Feel the vibration on trackpad  •  Force press / Click / Space to lock")
                     .font(.system(size: 10, weight: .medium, design: .rounded))
                     .foregroundStyle(Color.white.opacity(0.36))
                 Spacer()
@@ -302,8 +279,7 @@ struct ContentView: View {
         switch engine.flash {
         case .lockSuccess: return Color(red: 0.18, green: 0.95, blue: 0.58)
         case .wrongAttempt: return Color(red: 1.0, green: 0.22, blue: 0.25)
-        case .hotPin: return Color(red: 1.0, green: 0.78, blue: 0.24)
-        default: return Color(red: 0.30, green: 0.48, blue: 0.88)
+        case .none: return Color(red: 0.30, green: 0.48, blue: 0.88)
         }
     }
 

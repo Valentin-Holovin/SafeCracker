@@ -1,42 +1,87 @@
 import AppKit
 import Foundation
 
+/// 100% Mac App Store & App Sandbox compatible haptic engine using public AppKit NSHapticFeedbackManager.
 @MainActor
 final class HapticEngine {
     private let performer = NSHapticFeedbackManager.defaultPerformer
+    private var rumbleTimer: DispatchSourceTimer?
+    private var burstGeneration: UInt64 = 0
 
-    /// Crisp single mechanical dial tick
-    func playDialTick() {
-        performer.perform(.alignment, performanceTime: .now)
-    }
+    /// Starts a continuous ~31 Hz resonant .generic rumble while parked on the exact secret digit.
+    func startTargetRumble() {
+        stopTargetRumble()
+        burstGeneration &+= 1
 
-    /// Slightly heavier tick when approaching the target in Easy mode
-    func playWarmTick() {
-        performer.perform(.levelChange, performanceTime: .now)
-    }
-
-    /// Distinct heavy double-thud when passing over the secret tumbler number
-    func playTargetPinDrop() {
+        // Immediate crisp impact hit on entry
         performer.perform(.generic, performanceTime: .now)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.036) { [weak self] in
+
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.schedule(deadline: .now() + .milliseconds(32), repeating: .milliseconds(32), leeway: .milliseconds(2))
+        timer.setEventHandler { [weak self] in
             self?.performer.perform(.generic, performanceTime: .now)
         }
+        timer.resume()
+        rumbleTimer = timer
     }
 
-    /// Crisp mechanical latch when a digit is locked in
-    func playPinLocked() {
-        performer.perform(.generic, performanceTime: .now)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.048) { [weak self] in
-            self?.performer.perform(.levelChange, performanceTime: .now)
+    /// Immediately halts the continuous target rumble and any pending burst pulses.
+    func stopTargetRumble() {
+        rumbleTimer?.cancel()
+        rumbleTimer = nil
+        burstGeneration &+= 1
+    }
+
+    /// Short punchy 5-pulse burst when sweeping quickly across the secret digit without stopping.
+    func playTargetSweepImpact() {
+        stopTargetRumble()
+        let gen = burstGeneration
+        let delays: [TimeInterval] = [0.000, 0.028, 0.056, 0.086, 0.118]
+        for delay in delays {
+            if delay == 0 {
+                performer.perform(.generic, performanceTime: .now)
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                    guard let self, self.burstGeneration == gen else { return }
+                    self.performer.perform(.generic, performanceTime: .now)
+                }
+            }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.092) { [weak self] in
+    }
+
+    /// Subtle single approach tick 1..2 notches before the secret digit (complete silence everywhere else).
+    func playApproachTick(distance: Int) {
+        if distance <= 1 {
+            performer.perform(.levelChange, performanceTime: .now)
+        } else {
+            performer.perform(.alignment, performanceTime: .now)
+        }
+    }
+
+    /// Dry light double-click when spinning in the wrong direction.
+    func playWrongDirectionRatchet() {
+        performer.perform(.alignment, performanceTime: .now)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.024) { [weak self] in
             self?.performer.perform(.alignment, performanceTime: .now)
         }
     }
 
-    /// Harsh alarm vibration on wrong lock attempt
+    /// Crisp mechanical latch confirmation when a digit is locked in.
+    func playPinLocked() {
+        stopTargetRumble()
+        performer.perform(.generic, performanceTime: .now)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.055) { [weak self] in
+            self?.performer.perform(.levelChange, performanceTime: .now)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.105) { [weak self] in
+            self?.performer.perform(.generic, performanceTime: .now)
+        }
+    }
+
+    /// Harsh alarm vibration on wrong lock attempt.
     func playWrongAttempt() {
-        let offsets: [TimeInterval] = [0.0, 0.055, 0.115, 0.175]
+        stopTargetRumble()
+        let offsets: [TimeInterval] = [0.0, 0.050, 0.100, 0.150, 0.200]
         for offset in offsets {
             DispatchQueue.main.asyncAfter(deadline: .now() + offset) { [weak self] in
                 self?.performer.perform(.generic, performanceTime: .now)
@@ -44,16 +89,18 @@ final class HapticEngine {
         }
     }
 
-    /// Heavy mechanical cascade as vault bolts retract and the door swings open
+    /// Heavy mechanical cascade as vault bolts retract and the door swings open.
     func playVaultUnlock() {
+        stopTargetRumble()
         let sequence: [(TimeInterval, NSHapticFeedbackManager.FeedbackPattern)] = [
             (0.00, .alignment),
-            (0.08, .levelChange),
-            (0.16, .generic),
-            (0.26, .generic),
-            (0.42, .levelChange),
-            (0.50, .generic),
-            (0.56, .generic)
+            (0.07, .levelChange),
+            (0.14, .generic),
+            (0.21, .generic),
+            (0.32, .levelChange),
+            (0.38, .generic),
+            (0.42, .generic),
+            (0.46, .generic)
         ]
         for (delay, pattern) in sequence {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
@@ -62,7 +109,7 @@ final class HapticEngine {
         }
     }
 
-    /// Subtle UI click for buttons / toggles
+    /// Subtle UI click for buttons / toggles.
     func playUIClick() {
         performer.perform(.alignment, performanceTime: .now)
     }
