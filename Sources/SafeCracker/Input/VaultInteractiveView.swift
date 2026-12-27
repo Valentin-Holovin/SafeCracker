@@ -33,7 +33,7 @@ struct VaultInteractiveView: NSViewRepresentable {
 
     func updateNSView(_ nsView: InteractiveVaultSCNView, context: Context) {
         // Keep focus ready when playing so Space / arrows / Force Touch work immediately
-        if engine.phase == .playing, let window = nsView.window, window.firstResponder !== nsView {
+        if engine.phase == .playing, !engine.showHowToPlay, let window = nsView.window, window.firstResponder !== nsView {
             window.makeFirstResponder(nsView)
         }
     }

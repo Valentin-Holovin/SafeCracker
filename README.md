@@ -8,8 +8,9 @@ A tactile, low-poly 3D combination safe-cracking mini-game built natively for ma
 
 - **Classic `00–99` Bank Vault Dial:** Crack a 3-number combination (`↻ Clockwise → ↺ Counter-Clockwise → ↻ Clockwise`) in 3 attempts.
 - **Pure-Vibration Target Discovery:** No flashing hints and no audio tells — non-matching positions glide smoothly with zero trackpad vibration, a gentle tick warns 1–2 notches before the target, and the exact secret digit unleashes an unmistakable continuous **~31 Hz resonant rumble** right under your fingertip (with automatic pause if you switch windows).
-- **Force Touch Anti-Slip Lock:** Push deeper on the trackpad (or click / press `Space`) to lock the digit — dial rotation freezes during Force Press so your fingertip never slips off the secret number.
-- **Native Low-Poly 3D Vault:** Procedurally generated flat-shaded SceneKit 3D safe with retracting bolts, swinging vault door, stamped 24K gold ingots, gold coin stacks, and collectible low-poly treasures (Golden Ducky, Bullion Stack, Vault Crystal, Lucky Vault Cat).
+- **Force Touch Anti-Slip & Pressure Ring:** Push deeper on the trackpad (or click / press `Space`) to lock the digit — a clean pressure gauge ring visualizes your press depth while dial rotation freezes so your fingertip never slips off the secret number.
+- **Studio-Lit Low-Poly 3D Vault & Dioramas:** Procedurally generated flat-shaded SceneKit 3D vault with studio reflection lighting, crimson velvet display cushion, overhead brass lamp, retracting bolts, swinging door, and 4 collectible low-poly treasure dioramas (**Royal Crown Ducky**, **Bullion & Cash Stack**, **Orbiting Vault Crystal**, and **Lucky Vault Cat**). Drag/scroll on the opened vault to inspect treasures in 3D and collect all 4!
+- **Interactive Onboarding:** Built-in quick visual How-to-Play guide (`?`), directional step tiles (`↻ → ↺ → ↻`), and one-click vault reset.
 - **100% Public Apple SDK & App Store Ready:** Built exclusively with native Swift, SwiftUI, SceneKit, AVFoundation, and public AppKit `NSHapticFeedbackManager` — zero third-party dependencies, zero private APIs, ~1 MB footprint.
 
 ---

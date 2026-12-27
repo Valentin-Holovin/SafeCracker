@@ -16,10 +16,14 @@ final class VaultSceneController {
     private let pointerNode = SCNNode()
     private var boltNodes: [SCNNode] = []
     private let lootContainerNode = SCNNode()
+    private let lootTurntableNode = SCNNode()
     private let sparklesContainerNode = SCNNode()
     private let interiorLightNode = SCNNode()
+    private let interiorFillLightNode = SCNNode()
+    private let lampBulbNode = SCNNode()
 
     private var isDoorOpen = false
+    private var lootInspectYaw: CGFloat = 0.0
 
     private let hingeX: CGFloat = -1.62
 
@@ -29,6 +33,9 @@ final class VaultSceneController {
 
     private func setupScene() {
         scene.background.contents = NSColor.clear
+        // Procedural studio reflection map brings PBR low-poly steel & 24K gold facets to life!
+        scene.lightingEnvironment.contents = LowPolyGeometry.makeStudioEnvironmentImage()
+        scene.lightingEnvironment.intensity = 0.68
 
         setupCamera()
         setupLights()
@@ -54,8 +61,8 @@ final class VaultSceneController {
         // Cool studio key light (top-left) to carve crisp low-poly facets
         let keyLight = SCNLight()
         keyLight.type = .directional
-        keyLight.color = NSColor(red: 0.90, green: 0.94, blue: 1.0, alpha: 1.0)
-        keyLight.intensity = 680
+        keyLight.color = NSColor(red: 0.92, green: 0.95, blue: 1.0, alpha: 1.0)
+        keyLight.intensity = 460
         let keyNode = SCNNode()
         keyNode.light = keyLight
         keyNode.eulerAngles = SCNVector3(-0.62, 0.52, 0)
@@ -65,7 +72,7 @@ final class VaultSceneController {
         let rimLight = SCNLight()
         rimLight.type = .directional
         rimLight.color = NSColor(red: 1.0, green: 0.78, blue: 0.45, alpha: 1.0)
-        rimLight.intensity = 280
+        rimLight.intensity = 220
         let rimNode = SCNNode()
         rimNode.light = rimLight
         rimNode.eulerAngles = SCNVector3(0.55, -0.78, 0)
@@ -74,29 +81,42 @@ final class VaultSceneController {
         // Soft cool ambient fill
         let ambient = SCNLight()
         ambient.type = .ambient
-        ambient.color = NSColor(red: 0.24, green: 0.29, blue: 0.42, alpha: 1.0)
-        ambient.intensity = 260
+        ambient.color = NSColor(red: 0.24, green: 0.30, blue: 0.44, alpha: 1.0)
+        ambient.intensity = 135
         let ambientNode = SCNNode()
         ambientNode.light = ambient
         scene.rootNode.addChildNode(ambientNode)
 
-        // Warm golden chamber interior light (strictly localized inside the vault)
+        // Warm golden overhead chamber light (rich museum showcase pool, zero blowout!)
         let innerLight = SCNLight()
         innerLight.type = .omni
-        innerLight.color = NSColor(red: 1.0, green: 0.74, blue: 0.28, alpha: 1.0)
-        innerLight.intensity = 25
-        innerLight.attenuationStartDistance = 0.25
+        innerLight.color = NSColor(red: 1.0, green: 0.74, blue: 0.34, alpha: 1.0)
+        innerLight.intensity = 12
+        innerLight.attenuationStartDistance = 0.32
         innerLight.attenuationEndDistance = 1.95
         innerLight.attenuationFalloffExponent = 2.0
         interiorLightNode.light = innerLight
-        interiorLightNode.position = SCNVector3(0.0, 0.52, -0.38)
+        interiorLightNode.position = SCNVector3(0.06, 0.76, -0.35)
         vaultRootNode.addChildNode(interiorLightNode)
+
+        // Subtle warm bounce fill from lower front to sculpt front facets cleanly
+        let fillLight = SCNLight()
+        fillLight.type = .omni
+        fillLight.color = NSColor(red: 1.0, green: 0.76, blue: 0.44, alpha: 1.0)
+        fillLight.intensity = 0
+        fillLight.attenuationStartDistance = 0.30
+        fillLight.attenuationEndDistance = 1.65
+        fillLight.attenuationFalloffExponent = 2.0
+        interiorFillLightNode.light = fillLight
+        interiorFillLightNode.position = SCNVector3(-0.32, -0.10, 0.05)
+        vaultRootNode.addChildNode(interiorFillLightNode)
     }
 
     private func buildVaultFrameAndChamber() {
         let gunmetal = NSColor(red: 0.22, green: 0.26, blue: 0.34, alpha: 1.0)
-        let darkSteel = NSColor(red: 0.14, green: 0.17, blue: 0.23, alpha: 1.0)
-        let warmGoldWall = NSColor(red: 0.48, green: 0.33, blue: 0.11, alpha: 1.0)
+        let darkSteel = NSColor(red: 0.12, green: 0.14, blue: 0.20, alpha: 1.0)
+        // Deep espresso-bronze/plum faceted vault back wall so 24K gold & emerald loot POP dramatically!
+        let vaultBackColor = NSColor(red: 0.16, green: 0.12, blue: 0.14, alpha: 1.0)
 
         // Heavy chunky 16-sided outer vault collar
         let outerFrame = SCNNode(
@@ -107,12 +127,30 @@ final class VaultSceneController {
                 bevel: 0.14,
                 segments: 16,
                 color: gunmetal,
-                metalness: 0.62,
-                roughness: 0.34
+                metalness: 0.68,
+                roughness: 0.30
             )
         )
         outerFrame.position = SCNVector3(0, 0, -0.10)
         vaultRootNode.addChildNode(outerFrame)
+
+        // Sculpted outer steel hinge & armor lugs around the vault frame
+        for i in 0..<8 {
+            let angle = CGFloat(i) / 8.0 * .pi * 2
+            let lug = SCNNode(
+                geometry: LowPolyGeometry.facetedDisc(
+                    radius: 0.105,
+                    depth: 0.12,
+                    bevel: 0.03,
+                    segments: 6,
+                    color: NSColor(red: 0.32, green: 0.37, blue: 0.48, alpha: 1.0),
+                    metalness: 0.76,
+                    roughness: 0.26
+                )
+            )
+            lug.position = SCNVector3(cos(angle) * 1.66, sin(angle) * 1.66, 0.15)
+            vaultRootNode.addChildNode(lug)
+        }
 
         // Inner chamber cylinder sleeve (meets outerFrame cleanly without overlap)
         let chamberWall = SCNNode(
@@ -130,40 +168,120 @@ final class VaultSceneController {
         chamberWall.position = SCNVector3(0, 0, -0.92)
         vaultRootNode.addChildNode(chamberWall)
 
-        // Faceted triangulated golden back wall inside vault (like our mockup!)
+        // Inner golden doorway trim ring
+        let innerTrim = SCNNode(
+            geometry: LowPolyGeometry.facetedRing(
+                innerRadius: 1.30,
+                outerRadius: 1.38,
+                depth: 0.08,
+                bevel: 0.02,
+                segments: 16,
+                color: NSColor(red: 0.88, green: 0.65, blue: 0.18, alpha: 1.0),
+                metalness: 0.82,
+                roughness: 0.26
+            )
+        )
+        innerTrim.position = SCNVector3(0, 0, -0.36)
+        vaultRootNode.addChildNode(innerTrim)
+
+        // 6 chamfered brass structural ribs lining the circular vault interior
+        for i in 0..<6 {
+            let angle = CGFloat(i) / 6.0 * .pi * 2 + .pi / 6.0
+            let rib = SCNNode(
+                geometry: LowPolyGeometry.facetedIngot(
+                    width: 0.08,
+                    height: 0.10,
+                    depth: 0.96,
+                    taper: 0.82,
+                    color: NSColor(red: 0.42, green: 0.34, blue: 0.18, alpha: 1.0)
+                )
+            )
+            rib.position = SCNVector3(cos(angle) * 1.26, sin(angle) * 1.26, -0.88)
+            rib.eulerAngles = SCNVector3(0, 0, angle + CGFloat.pi / 2)
+            vaultRootNode.addChildNode(rib)
+        }
+
+        // Overhead miniature brass dome vault lamp fixture + glowing warm lens
+        let lampHousing = SCNNode(
+            geometry: LowPolyGeometry.facetedDisc(
+                radius: 0.24,
+                depth: 0.12,
+                bevel: 0.04,
+                segments: 8,
+                color: NSColor(red: 0.72, green: 0.54, blue: 0.18, alpha: 1.0),
+                metalness: 0.80,
+                roughness: 0.26
+            )
+        )
+        lampHousing.eulerAngles = SCNVector3(CGFloat.pi / 2, 0, 0)
+        lampHousing.position = SCNVector3(0, 1.18, -0.62)
+        vaultRootNode.addChildNode(lampHousing)
+
+        lampBulbNode.geometry = LowPolyGeometry.facetedEllipsoid(
+            rx: 0.16,
+            ry: 0.07,
+            rz: 0.16,
+            rings: 4,
+            sectors: 8,
+            color: NSColor(red: 1.0, green: 0.92, blue: 0.68, alpha: 1.0),
+            metalness: 0.0,
+            roughness: 0.1,
+            emission: NSColor(red: 1.0, green: 0.80, blue: 0.32, alpha: 1.0)
+        )
+        lampBulbNode.position = SCNVector3(0, 1.11, -0.62)
+        lampBulbNode.opacity = 0.25
+        vaultRootNode.addChildNode(lampBulbNode)
+
+        // Faceted triangulated dark bronze-plum back wall inside vault (high-contrast luxury showcase!)
         let backWall = SCNNode(
-            geometry: LowPolyGeometry.facetedBackWall(radius: 1.34, rings: 3, sectors: 14, color: warmGoldWall)
+            geometry: LowPolyGeometry.facetedBackWall(radius: 1.34, rings: 3, sectors: 14, color: vaultBackColor)
         )
         backWall.position = SCNVector3(0, 0, -1.36)
         vaultRootNode.addChildNode(backWall)
 
-        // Dark velvet pedestal shelf with gold trim inside bottom of vault
-        let shelf = SCNNode(
+        // Royal ornate pedestal base (matte brass feet + chamfered gold rim + deep crimson velvet cushion!)
+        let goldBase = SCNNode(
             geometry: LowPolyGeometry.facetedIngot(
-                width: 1.72,
-                height: 0.22,
-                depth: 1.08,
-                taper: 0.88,
-                color: NSColor(red: 0.14, green: 0.11, blue: 0.18, alpha: 1.0)
+                width: 1.78,
+                height: 0.16,
+                depth: 1.10,
+                taper: 0.92,
+                color: NSColor(red: 0.82, green: 0.60, blue: 0.16, alpha: 1.0)
             )
         )
-        shelf.position = SCNVector3(0, -0.78, -0.66)
-        vaultRootNode.addChildNode(shelf)
+        goldBase.position = SCNVector3(0, -0.82, -0.64)
+        vaultRootNode.addChildNode(goldBase)
 
-        let shelfTrim = SCNNode(
+        // Deep royal crimson velvet display cushion (dramatically pops all 24K gold & emerald treasures!)
+        let velvetCushion = SCNNode(
             geometry: LowPolyGeometry.facetedIngot(
-                width: 1.58,
-                height: 0.035,
+                width: 1.62,
+                height: 0.14,
                 depth: 0.98,
-                taper: 0.95,
-                color: NSColor(red: 0.88, green: 0.65, blue: 0.18, alpha: 1.0)
+                taper: 0.90,
+                color: NSColor(red: 0.44, green: 0.09, blue: 0.18, alpha: 1.0)
             )
         )
-        shelfTrim.position = SCNVector3(0, -0.665, -0.66)
-        vaultRootNode.addChildNode(shelfTrim)
+        velvetCushion.position = SCNVector3(0, -0.68, -0.64)
+        vaultRootNode.addChildNode(velvetCushion)
 
-        // Loot showcase node resting right atop the velvet pedestal
-        lootContainerNode.position = SCNVector3(0.0, -0.12, -0.62)
+        // Subtle tufted golden cord piping around velvet cushion edge
+        let cushionPiping = SCNNode(
+            geometry: LowPolyGeometry.facetedIngot(
+                width: 1.50,
+                height: 0.025,
+                depth: 0.90,
+                taper: 0.96,
+                color: NSColor(red: 0.96, green: 0.74, blue: 0.22, alpha: 1.0)
+            )
+        )
+        cushionPiping.position = SCNVector3(0, -0.605, -0.64)
+        vaultRootNode.addChildNode(cushionPiping)
+
+        // Loot turntable + showcase resting directly on the crimson velvet cushion
+        lootContainerNode.position = SCNVector3(0.0, -0.08, -0.52)
+        lootContainerNode.scale = SCNVector3(1.08, 1.08, 1.08)
+        lootContainerNode.addChildNode(lootTurntableNode)
         vaultRootNode.addChildNode(lootContainerNode)
         setLoot(.goldenDuck)
     }
@@ -327,29 +445,44 @@ final class VaultSceneController {
         dialFaceNode.position = SCNVector3(0, 0, 0.068)
         dialAssemblyNode.addChildNode(dialFaceNode)
 
-        // Octagonal tactile Center Hub Button (cleanly in front of dial face; depresses on Force Touch!)
+        // Octagonal tactile Center Hub Button with inlaid brass bezel collar (depresses on Force Touch!)
         let hubOuter = SCNNode(
             geometry: LowPolyGeometry.facetedDisc(
                 radius: 0.56,
                 depth: 0.18,
                 bevel: 0.06,
                 segments: 8,
-                color: NSColor(red: 0.25, green: 0.30, blue: 0.40, alpha: 1.0),
-                metalness: 0.68,
-                roughness: 0.30
+                color: NSColor(red: 0.27, green: 0.32, blue: 0.43, alpha: 1.0),
+                metalness: 0.74,
+                roughness: 0.26
             )
         )
         centerHubNode.addChildNode(hubOuter)
 
+        let hubBrassRim = SCNNode(
+            geometry: LowPolyGeometry.facetedRing(
+                innerRadius: 0.435,
+                outerRadius: 0.49,
+                depth: 0.055,
+                bevel: 0.015,
+                segments: 8,
+                color: accentGold,
+                metalness: 0.85,
+                roughness: 0.22
+            )
+        )
+        hubBrassRim.position = SCNVector3(0, 0, 0.088)
+        centerHubNode.addChildNode(hubBrassRim)
+
         let hubCap = SCNNode(
             geometry: LowPolyGeometry.facetedDisc(
-                radius: 0.44,
+                radius: 0.435,
                 depth: 0.05,
                 bevel: 0.015,
                 segments: 8,
                 color: darkHub,
-                metalness: 0.42,
-                roughness: 0.42
+                metalness: 0.44,
+                roughness: 0.38
             )
         )
         hubCap.position = SCNVector3(0, 0, 0.095)
@@ -362,24 +495,34 @@ final class VaultSceneController {
 
     private func buildSparkles() {
         let positions: [SCNVector3] = [
-            SCNVector3(-0.62,  0.48, -0.45),
-            SCNVector3( 0.56,  0.54, -0.52),
-            SCNVector3( 0.72, -0.05, -0.42),
-            SCNVector3(-0.55, -0.18, -0.48),
-            SCNVector3( 0.10,  0.68, -0.58),
-            SCNVector3(-0.18,  0.32, -0.35)
+            SCNVector3(-0.74,  0.52, -0.45),
+            SCNVector3( 0.64,  0.58, -0.52),
+            SCNVector3( 0.80, -0.02, -0.42),
+            SCNVector3(-0.68, -0.14, -0.48),
+            SCNVector3( 0.12,  0.76, -0.58),
+            SCNVector3(-0.22,  0.42, -0.34),
+            SCNVector3( 0.36,  0.22, -0.32),
+            SCNVector3(-0.46,  0.68, -0.56),
+            SCNVector3( 0.50, -0.26, -0.36),
+            SCNVector3(-0.08,  0.58, -0.48)
         ]
 
         for (idx, pos) in positions.enumerated() {
-            let star = SCNNode(geometry: LowPolyGeometry.facetedSparkle(size: 0.055 + CGFloat(idx % 3) * 0.018))
+            let star = SCNNode(geometry: LowPolyGeometry.facetedSparkle(size: 0.038 + CGFloat(idx % 3) * 0.016))
             star.position = pos
             let bob = SCNAction.sequence([
-                SCNAction.moveBy(x: 0, y: 0.08, z: 0, duration: 1.2 + Double(idx) * 0.18),
-                SCNAction.moveBy(x: 0, y: -0.08, z: 0, duration: 1.2 + Double(idx) * 0.18)
+                SCNAction.moveBy(x: 0, y: 0.09, z: 0, duration: 1.1 + Double(idx) * 0.15),
+                SCNAction.moveBy(x: 0, y: -0.09, z: 0, duration: 1.1 + Double(idx) * 0.15)
             ])
             bob.timingMode = .easeInEaseOut
-            let spin = SCNAction.rotateBy(x: 0, y: .pi * 2, z: 0, duration: 3.2 + Double(idx) * 0.4)
+            let pulse = SCNAction.sequence([
+                SCNAction.scale(to: 1.25, duration: 0.9 + Double(idx % 4) * 0.2),
+                SCNAction.scale(to: 0.65, duration: 0.9 + Double(idx % 4) * 0.2)
+            ])
+            pulse.timingMode = .easeInEaseOut
+            let spin = SCNAction.rotateBy(x: 0, y: .pi * 2, z: 0, duration: 2.8 + Double(idx) * 0.35)
             star.runAction(.repeatForever(bob))
+            star.runAction(.repeatForever(pulse))
             star.runAction(.repeatForever(spin))
             sparklesContainerNode.addChildNode(star)
         }
@@ -439,18 +582,41 @@ final class VaultSceneController {
         vaultRootNode.runAction(shake)
     }
 
-    func setLoot(_ item: LootItem) {
-        lootContainerNode.childNodes.forEach { $0.removeFromParentNode() }
+    func setLoot(_ item: LootItem, animatedSwap: Bool = false) {
+        lootInspectYaw = 0
+        lootTurntableNode.eulerAngles.y = 0
+        lootTurntableNode.childNodes.forEach { $0.removeFromParentNode() }
         let node = LowPolyGeometry.makeLootNode(for: item)
         // Gentle turntable sway so all facets & gold ingots stay hero-angled toward the player
         let sway = SCNAction.sequence([
-            SCNAction.rotateBy(x: 0, y: 0.42, z: 0, duration: 2.6),
-            SCNAction.rotateBy(x: 0, y: -0.84, z: 0, duration: 5.2),
-            SCNAction.rotateBy(x: 0, y: 0.42, z: 0, duration: 2.6)
+            SCNAction.rotateBy(x: 0, y: 0.36, z: 0, duration: 2.5),
+            SCNAction.rotateBy(x: 0, y: -0.72, z: 0, duration: 5.0),
+            SCNAction.rotateBy(x: 0, y: 0.36, z: 0, duration: 2.5)
         ])
         sway.timingMode = .easeInEaseOut
         node.runAction(.repeatForever(sway))
-        lootContainerNode.addChildNode(node)
+        if animatedSwap {
+            node.scale = SCNVector3(0.72, 0.72, 0.72)
+            node.opacity = 0.0
+            lootTurntableNode.addChildNode(node)
+            SCNTransaction.begin()
+            SCNTransaction.animationDuration = 0.28
+            SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeOut)
+            node.scale = SCNVector3(1.0, 1.0, 1.0)
+            node.opacity = 1.0
+            SCNTransaction.commit()
+        } else {
+            lootTurntableNode.addChildNode(node)
+        }
+    }
+
+    func rotateLootTurntable(byRadians delta: CGFloat) {
+        guard isDoorOpen else { return }
+        lootInspectYaw += delta
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 0.04
+        lootTurntableNode.eulerAngles.y = lootInspectYaw
+        SCNTransaction.commit()
     }
 
     func setDoorOpen(_ open: Bool, animated: Bool = true) {
@@ -460,7 +626,9 @@ final class VaultSceneController {
         if !animated {
             doorPivotNode.eulerAngles.y = open ? -1.78 : 0.0
             cameraNode.position = open ? SCNVector3(-0.62, 0.06, 7.85) : SCNVector3(0, 0.02, 6.85)
-            interiorLightNode.light?.intensity = open ? 380 : 25
+            interiorLightNode.light?.intensity = open ? 98 : 12
+            interiorFillLightNode.light?.intensity = open ? 38 : 0
+            lampBulbNode.opacity = open ? 1.0 : 0.25
             sparklesContainerNode.opacity = open ? 1.0 : 0.0
             positionBolts(retracted: open, animated: false)
             return
@@ -478,7 +646,9 @@ final class VaultSceneController {
                 SCNTransaction.animationTimingFunction = CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0)
                 self.doorPivotNode.eulerAngles.y = -1.78
                 self.cameraNode.position = SCNVector3(-0.62, 0.06, 7.85)
-                self.interiorLightNode.light?.intensity = 380
+                self.interiorLightNode.light?.intensity = 98
+                self.interiorFillLightNode.light?.intensity = 38
+                self.lampBulbNode.opacity = 1.0
                 self.sparklesContainerNode.opacity = 1.0
                 SCNTransaction.commit()
             }
@@ -489,7 +659,9 @@ final class VaultSceneController {
             SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             doorPivotNode.eulerAngles.y = 0.0
             cameraNode.position = SCNVector3(0, 0.02, 6.85)
-            interiorLightNode.light?.intensity = 25
+            interiorLightNode.light?.intensity = 12
+            interiorFillLightNode.light?.intensity = 0
+            lampBulbNode.opacity = 0.25
             sparklesContainerNode.opacity = 0.0
             SCNTransaction.commit()
 

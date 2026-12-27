@@ -21,6 +21,9 @@ final class SafeGameEngine: ObservableObject {
     @Published var flash: FeedbackFlash = .none
     @Published var wrongDirectionWarning: Bool = false
     @Published var currentLoot: LootItem = .goldenDuck
+    @Published var discoveredLoot: Set<LootItem> = []
+    @Published var isNewLootDiscovery: Bool = false
+    @Published var showHowToPlay: Bool = false
     @Published var bestTime: TimeInterval?
     @Published var vaultsCracked: Int = 0
 
@@ -40,9 +43,14 @@ final class SafeGameEngine: ObservableObject {
 
     private let bestTimeKey = "SafeCracker.bestTimeTactile99.v1"
     private let vaultsCrackedKey = "SafeCracker.vaultsCracked.v1"
+    private let discoveredLootKey = "SafeCracker.discoveredLoot.v1"
+    private let hasSeenGuideKey = "SafeCracker.hasSeenGuide.v1"
 
     init() {
         loadStats()
+        if !UserDefaults.standard.bool(forKey: hasSeenGuideKey) {
+            showHowToPlay = true
+        }
         setupAppLifecycleObservers()
         startNewVault(animatedDoorClose: false)
     }
@@ -102,6 +110,7 @@ final class SafeGameEngine: ObservableObject {
         wrongWayTicks = 0
         engagedTargetZone = false
         lastOnTargetTime = .distantPast
+        isNewLootDiscovery = false
         flash = .none
         forcePressure = 0.0
 
@@ -146,11 +155,44 @@ final class SafeGameEngine: ObservableObject {
         isMuted.toggle()
     }
 
+    func dismissHowToPlay() {
+        haptics.playUIClick()
+        showHowToPlay = false
+        UserDefaults.standard.set(true, forKey: hasSeenGuideKey)
+    }
+
+    func toggleHowToPlay() {
+        haptics.playUIClick()
+        if !showHowToPlay {
+            stopTargetRumble()
+        }
+        showHowToPlay.toggle()
+    }
+
+    func resetVaultManually() {
+        haptics.playUIClick()
+        startNewVault(animatedDoorClose: phase != .playing)
+    }
+
+    func inspectLoot(_ item: LootItem) {
+        guard phase == .cracked, discoveredLoot.contains(item), item != currentLoot else { return }
+        haptics.playUIClick()
+        currentLoot = item
+        isNewLootDiscovery = false
+        sceneController.setLoot(item, animatedSwap: true)
+    }
+
     // MARK: - Dial Rotation & Pure-Vibration Navigation (100% Public App Store SDK)
 
-    /// Rotates the dial by `deltaDegrees` (positive = clockwise, negative = counter-clockwise).
+    /// Rotates the dial by `deltaDegrees` while playing, or spins the 3D treasure turntable when cracked!
     func rotateDial(byDegrees deltaDegrees: Double) {
-        guard phase == .playing, abs(deltaDegrees) > 0.001 else { return }
+        guard !showHowToPlay, abs(deltaDegrees) > 0.001 else { return }
+
+        if phase == .cracked {
+            sceneController.rotateLootTurntable(byRadians: CGFloat(deltaDegrees * .pi / 180.0))
+            return
+        }
+        guard phase == .playing else { return }
 
         if !timerStarted {
             startTimer()
@@ -271,7 +313,7 @@ final class SafeGameEngine: ObservableObject {
     // MARK: - Pin Locking
 
     func attemptLock() {
-        guard phase == .playing, let target = activeTarget else { return }
+        guard phase == .playing, !showHowToPlay, let target = activeTarget else { return }
         if !timerStarted {
             startTimer()
         }
@@ -325,6 +367,8 @@ final class SafeGameEngine: ObservableObject {
         sceneController.setDoorOpen(true, animated: true)
 
         vaultsCracked += 1
+        isNewLootDiscovery = !discoveredLoot.contains(currentLoot)
+        discoveredLoot.insert(currentLoot)
         if let prevBest = bestTime {
             if elapsedTime < prevBest {
                 bestTime = elapsedTime
@@ -399,6 +443,9 @@ final class SafeGameEngine: ObservableObject {
         vaultsCracked = UserDefaults.standard.integer(forKey: vaultsCrackedKey)
         let savedBest = UserDefaults.standard.double(forKey: bestTimeKey)
         bestTime = savedBest > 0 ? savedBest : nil
+        if let rawList = UserDefaults.standard.stringArray(forKey: discoveredLootKey) {
+            discoveredLoot = Set(rawList.compactMap { LootItem(rawValue: $0) })
+        }
     }
 
     private func saveStats() {
@@ -406,5 +453,6 @@ final class SafeGameEngine: ObservableObject {
         if let bestTime {
             UserDefaults.standard.set(bestTime, forKey: bestTimeKey)
         }
+        UserDefaults.standard.set(discoveredLoot.map(\.rawValue), forKey: discoveredLootKey)
     }
 }
