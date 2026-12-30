@@ -57,7 +57,7 @@ struct ContentView: View {
                         .padding(.top, 10)
                         .transition(.opacity)
 
-                    if engine.isEndlessMode && !engine.activeModifiers.isEmpty {
+                    if !engine.activeModifiers.isEmpty {
                         endlessModifiersRow(l: l)
                             .padding(.top, 6)
                             .transition(.opacity)
@@ -221,26 +221,37 @@ struct ContentView: View {
                         .overlay(CutCornerShape(cut: 4).strokeBorder(tint.opacity(0.65), lineWidth: 1))
                     } else {
                         let isBoss = LootItem.rareReward(forBossLevel: engine.currentLevel) != nil
+                        let isTimed = VaultConfig.isTimedLevel(engine.currentLevel)
+                        let isOneShot = VaultConfig.isOneShotLevel(engine.currentLevel)
+                        let badgeTint = isBoss
+                            ? Color(red: 0.99, green: 0.84, blue: 0.36)
+                            : (isTimed
+                                ? Color(red: 1.0, green: 0.64, blue: 0.26)
+                                : (isOneShot ? VaultModifier.oneShot.accentColor : engine.activeChapter.accentColor))
                         HStack(spacing: 4) {
                             if isBoss {
                                 Image(systemName: "crown.fill")
                                     .font(.system(size: 9, weight: .bold))
                                     .foregroundStyle(Color(red: 0.99, green: 0.82, blue: 0.30))
                             }
+                            if isTimed {
+                                Image(systemName: "timer")
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundStyle(Color(red: 1.0, green: 0.62, blue: 0.24))
+                            }
+                            if isOneShot {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundStyle(VaultModifier.oneShot.accentColor)
+                            }
                             Text(l.levelShort(engine.currentLevel))
                                 .font(.system(size: 10, weight: .black, design: .monospaced))
-                                .foregroundStyle(isBoss ? Color(red: 0.99, green: 0.84, blue: 0.36) : engine.activeChapter.accentColor)
+                                .foregroundStyle(badgeTint)
                         }
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
-                        .background(
-                            CutCornerShape(cut: 4)
-                                .fill((isBoss ? Color(red: 0.98, green: 0.78, blue: 0.26) : engine.activeChapter.accentColor).opacity(0.16))
-                        )
-                        .overlay(
-                            CutCornerShape(cut: 4)
-                                .strokeBorder((isBoss ? Color(red: 0.99, green: 0.82, blue: 0.32) : engine.activeChapter.accentColor).opacity(0.65), lineWidth: 1)
-                        )
+                        .background(CutCornerShape(cut: 4).fill(badgeTint.opacity(0.16)))
+                        .overlay(CutCornerShape(cut: 4).strokeBorder(badgeTint.opacity(0.65), lineWidth: 1))
                     }
                 }
 
@@ -737,9 +748,9 @@ struct ContentView: View {
         case .menu: return 278
         case .playing:
             if engine.phase == .cracked { return engine.isEndlessMode ? 268 : 240 }
-            return (engine.isEndlessMode && !engine.activeModifiers.isEmpty) ? 310 : 334
+            return !engine.activeModifiers.isEmpty ? 310 : 334
         case .trophies: return 388
-        case .levels: return 276
+        case .levels: return 216
         }
     }
 

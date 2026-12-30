@@ -450,7 +450,22 @@ final class SafeGameEngine: ObservableObject {
     // MARK: - Round Construction (1–5 Digits by Chapter!)
 
     private func buildCampaignRound(level: Int, chapter: VaultChapter, animatedDoorClose: Bool) {
-        resetRoundState(maxAttempts: chapter.maxAttempts)
+        let isOneShot = VaultConfig.isOneShotLevel(level)
+        let isTimed = VaultConfig.isTimedLevel(level)
+        resetRoundState(maxAttempts: isOneShot ? 1 : chapter.maxAttempts)
+        var mods: [VaultModifier] = []
+        if isTimed {
+            let limit = chapter.timedChallengeLimit
+            mods.append(.alarmTimer)
+            roundTimeLimit = limit
+            timerModel.countdownRemaining = limit
+        } else {
+            roundTimeLimit = nil
+        }
+        if isOneShot {
+            mods.append(.oneShot)
+        }
+        activeModifiers = mods
 
         let count = chapter.pinCount
         let ticks = VaultConfig.tickCount

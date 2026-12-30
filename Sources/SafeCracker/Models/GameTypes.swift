@@ -10,12 +10,22 @@ enum AppScreen: Equatable {
 
 enum VaultConfig {
     static let tickCount: Int = 100      // 0...99
-    static let totalLevels: Int = 50
-    static let levelsPerChapter: Int = 10
+    static let levelsPerChapter: Int = 25
+    static let totalLevels: Int = VaultChapter.allCases.count * levelsPerChapter // 125
+    static let timedLevelInterval: Int = 10
     static let maxStarsPerLevel: Int = 3
-    static let maxTotalStars: Int = totalLevels * maxStarsPerLevel // 150
+    static let maxTotalStars: Int = totalLevels * maxStarsPerLevel // 375
     static let majorTickStep: Int = 10
     static let mediumTickStep: Int = 5
+
+    static func isTimedLevel(_ level: Int) -> Bool {
+        level > 0 && level % timedLevelInterval == 0
+    }
+
+    /// Every non-boss level ending in 5 (5, 15, 35, 45, 55, 65…) is a sudden-death One-Shot challenge!
+    static func isOneShotLevel(_ level: Int) -> Bool {
+        level > 0 && level % timedLevelInterval == 5 && LootItem.rareReward(forBossLevel: level) == nil
+    }
 }
 
 enum TurnDirection: Equatable {
@@ -35,18 +45,18 @@ enum TurnDirection: Equatable {
 }
 
 enum LootItem: String, CaseIterable, Identifiable {
-    // 4 Regular Vault Rewards (Levels 1–9, 11–19, 21–29, 31–39, 41–49)
+    // 4 Regular Vault Rewards (Non-boss levels across all 5 chapters)
     case cashStacks
     case coinHoard
     case silverGoldBars
     case gemsAndKey
 
-    // 5 Rare Boss Vault Rewards (Levels 10, 20, 30, 40, 50)
-    case goldenDuck       // Level 10 — Classic Bank Boss
-    case obsidianCat      // Level 20 — Obsidian Vault Boss
-    case emeraldDiamond   // Level 30 — Cyber Vault Boss
-    case goldIngots       // Level 40 — Royal Treasury Boss
-    case grandMasterCrown // Level 50 — Grand Master Final Boss
+    // 5 Rare Boss Vault Rewards (Final level of each chapter: 25, 50, 75, 100, 125)
+    case goldenDuck       // Chapter 1 Boss
+    case obsidianCat      // Chapter 2 Boss
+    case emeraldDiamond   // Chapter 3 Boss
+    case goldIngots       // Chapter 4 Boss
+    case grandMasterCrown // Chapter 5 Final Boss
 
     var id: String { rawValue }
 
@@ -60,12 +70,13 @@ enum LootItem: String, CaseIterable, Identifiable {
     }
 
     var bossLevel: Int? {
+        let step = VaultConfig.levelsPerChapter
         switch self {
-        case .goldenDuck: return 10
-        case .obsidianCat: return 20
-        case .emeraldDiamond: return 30
-        case .goldIngots: return 40
-        case .grandMasterCrown: return 50
+        case .goldenDuck: return step * 1
+        case .obsidianCat: return step * 2
+        case .emeraldDiamond: return step * 3
+        case .goldIngots: return step * 4
+        case .grandMasterCrown: return step * 5
         default: return nil
         }
     }
@@ -74,14 +85,11 @@ enum LootItem: String, CaseIterable, Identifiable {
     static let rareItems: [LootItem] = [.goldenDuck, .obsidianCat, .emeraldDiamond, .goldIngots, .grandMasterCrown]
 
     static func rareReward(forBossLevel level: Int) -> LootItem? {
-        switch level {
-        case 10: return .goldenDuck
-        case 20: return .obsidianCat
-        case 30: return .emeraldDiamond
-        case 40: return .goldIngots
-        case 50: return .grandMasterCrown
-        default: return nil
-        }
+        let step = VaultConfig.levelsPerChapter
+        guard level > 0, level % step == 0 else { return nil }
+        let idx = (level / step) - 1
+        guard idx >= 0, idx < rareItems.count else { return nil }
+        return rareItems[idx]
     }
 
     var shareEmoji: String {
@@ -99,13 +107,13 @@ enum LootItem: String, CaseIterable, Identifiable {
     }
 }
 
-/// 5 Chapters × 10 Levels = 50 Campaign Levels, each with its own 3D vault architecture & pin count!
+/// 5 Chapters × 25 Levels = 125 Campaign Levels, each with its own 3D vault architecture & pin count!
 enum VaultChapter: Int, CaseIterable, Identifiable {
-    case classicBank = 0      // Levels 1–10  -> 1 digit
-    case obsidianStealth = 1  // Levels 11–20 -> 2 digits
-    case cyberVault = 2       // Levels 21–30 -> 3 digits
-    case royalTreasury = 3    // Levels 31–40 -> 4 digits
-    case grandMaster = 4      // Levels 41–50 -> 5 digits
+    case classicBank = 0      // Levels 1–25   -> 1 digit
+    case obsidianStealth = 1  // Levels 26–50  -> 2 digits
+    case cyberVault = 2       // Levels 51–75  -> 3 digits
+    case royalTreasury = 3    // Levels 76–100 -> 4 digits
+    case grandMaster = 4      // Levels 101–125 -> 5 digits
 
     var id: Int { rawValue }
 
@@ -135,6 +143,11 @@ enum VaultChapter: Int, CaseIterable, Identifiable {
         case .royalTreasury: return 30.0   // 4 digits
         case .grandMaster: return 38.0     // 5 digits
         }
+    }
+
+    /// Countdown time limit (in seconds) for every 10th timed challenge level in this chapter.
+    var timedChallengeLimit: TimeInterval {
+        Double(pinCount) * 10.0 + 2.0 // 12s, 22s, 32s, 42s, 52s
     }
 
     var accentColor: Color {
@@ -252,10 +265,17 @@ struct EndlessLevelSpec {
         var pool = VaultModifier.allCases
         var chosen: [VaultModifier] = []
 
-        // Guarantee Blind Dial on first endless level (51) so player immediately feels the twist!
+        // Guarantee Blind Dial on first endless level, Alarm Timer on every 10th, and One-Shot on every x5!
         if step == 1 {
             chosen.append(.blindDial)
         } else {
+            if VaultConfig.isTimedLevel(clamped) {
+                chosen.append(.alarmTimer)
+                pool.removeAll { $0 == .alarmTimer }
+            } else if clamped % VaultConfig.timedLevelInterval == 5 {
+                chosen.append(.oneShot)
+                pool.removeAll { $0 == .oneShot }
+            }
             while chosen.count < desiredModCount && !pool.isEmpty {
                 let idx = Int(nextRand() % UInt64(pool.count))
                 let pick = pool.remove(at: idx)

@@ -98,29 +98,31 @@ struct MenuSecondaryButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 7) {
+            HStack(spacing: 5) {
                 Image(systemName: iconName)
-                    .font(.system(size: 13.5, weight: .bold))
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(iconColor)
                     .shadow(color: iconColor.opacity(0.5), radius: 4)
 
                 Text(title)
                     .font(.system(size: 11.5, weight: .heavy, design: .rounded))
-                    .tracking(0.6)
+                    .tracking(0.4)
                     .foregroundStyle(Color.white.opacity(0.92))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.78)
+                    .minimumScaleFactor(0.68)
 
-                Spacer(minLength: 4)
+                Spacer(minLength: 3)
 
                 Text(badgeText)
-                    .font(.system(size: 10.5, weight: .heavy, design: .monospaced))
+                    .font(.system(size: 10, weight: .heavy, design: .monospaced))
                     .foregroundStyle(Color(red: 0.08, green: 0.10, blue: 0.14))
-                    .padding(.horizontal, 6)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, 5.5)
                     .padding(.vertical, 3)
                     .background(CutCornerShape(cut: 3).fill(badgeColor))
             }
-            .padding(.horizontal, 11)
+            .padding(.horizontal, 9.5)
             .frame(height: 44)
             .background(
                 CutCornerShape(cut: 9)
@@ -511,18 +513,64 @@ struct TrophiesBottomPanel: View {
     }
 }
 
-/// 50-Level Campaign selector: 5 Chapter tabs (1–10 .. 41–50) + crisp 5x2 chamfered level grid!
+/// Layout density tiers for the 5x5 campaign level grid across macOS, iPhone SE 3, iPhone 13 mini, and larger iPhones.
+enum LevelsGridDensity {
+    case regular
+    case mini
+    case ultraCompact
+}
+
+/// 125-Level Campaign selector: 5 Chapter tabs (1–25 .. 101–125) + crisp 5x5 chamfered level grid!
 struct LevelsBottomPanel: View {
     @ObservedObject var engine: SafeGameEngine
+    var density: LevelsGridDensity = .regular
 
-    private let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 5)
+    private var gridSpacing: CGFloat {
+        #if os(macOS)
+        return 6
+        #else
+        switch density {
+        case .ultraCompact: return 5.5
+        case .mini: return 7
+        case .regular: return 8
+        }
+        #endif
+    }
+
+    private var tileHeight: CGFloat {
+        #if os(macOS)
+        return 46
+        #else
+        switch density {
+        case .ultraCompact: return 48
+        case .mini: return 53
+        case .regular: return 56
+        }
+        #endif
+    }
+
+    private var sectionSpacing: CGFloat {
+        switch density {
+        case .ultraCompact: return 7
+        case .mini: return 9
+        case .regular: return 11
+        }
+    }
+
+    private var horizontalPadding: CGFloat {
+        density == .regular ? 18 : 14
+    }
+
+    private var gridColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: gridSpacing), count: 5)
+    }
 
     var body: some View {
         let l = engine.l10n
         let chapter = engine.selectedChapterTab
         let levels = Array(chapter.levelRange)
 
-        VStack(spacing: 12) {
+        VStack(spacing: sectionSpacing) {
             // Chapter title + digit count badge
             HStack(spacing: 8) {
                 DiamondShape()
@@ -556,7 +604,7 @@ struct LevelsBottomPanel: View {
                 .background(CutCornerShape(cut: 4).fill(Color(red: 0.99, green: 0.80, blue: 0.30).opacity(0.14)))
             }
 
-            // 5 Chapter Tabs (1–10, 11–20, 21–30, 31–40, 41–50)
+            // 5 Chapter Tabs (1–25, 26–50, 51–75, 76–100, 101–125)
             HStack(spacing: 6) {
                 ForEach(VaultChapter.allCases) { tab in
                     let isSelected = (tab == chapter)
@@ -565,6 +613,9 @@ struct LevelsBottomPanel: View {
                         VStack(spacing: 3) {
                             Text(tab.rangeLabel)
                                 .font(.system(size: 10.5, weight: .heavy, design: .monospaced))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.72)
+                                .padding(.horizontal, 2)
                                 .foregroundStyle(
                                     isSelected
                                         ? Color.white
@@ -578,7 +629,7 @@ struct LevelsBottomPanel: View {
                                 .padding(.horizontal, 6)
                         }
                         .frame(maxWidth: .infinity)
-                        .frame(height: 30)
+                        .frame(height: density == .ultraCompact ? 27 : 30)
                         .background(
                             CutCornerShape(cut: 5)
                                 .fill(isSelected ? tab.accentColor.opacity(0.18) : Color.white.opacity(0.05))
@@ -595,21 +646,42 @@ struct LevelsBottomPanel: View {
                 }
             }
 
-            // 5x2 Level Tile Grid (10 levels in selected chapter; level 10/20/30/40/50 marked with Rare Boss Crown!)
-            LazyVGrid(columns: gridColumns, spacing: 8) {
+            // 5x5 Level Tile Grid (bosses 25/50/75/100/125, every 10th timed, every non-boss x5 one-shot!)
+            LazyVGrid(columns: gridColumns, spacing: gridSpacing) {
                 ForEach(levels, id: \.self) { lv in
                     let completed = engine.completedLevels.contains(lv)
                     let unlocked = engine.isLevelUnlocked(lv)
                     let isNextUp = (lv == engine.highestUnlockedLevel && !completed)
                     let isBoss = (LootItem.rareReward(forBossLevel: lv) != nil)
+                    let isTimed = VaultConfig.isTimedLevel(lv)
+                    let isOneShot = VaultConfig.isOneShotLevel(lv)
+                    let timedOrange = Color(red: 1.0, green: 0.62, blue: 0.24)
+                    let oneShotRed = VaultModifier.oneShot.accentColor
 
                     Button(action: {
                         if unlocked {
                             engine.startCampaignLevel(lv, animatedDoorClose: false)
                         }
                     }) {
-                        VStack(spacing: 3) {
-                            if isBoss {
+                        VStack(spacing: 2) {
+                            if isBoss && isTimed {
+                                HStack(spacing: 3) {
+                                    Image(systemName: "crown.fill")
+                                        .font(.system(size: 8.5, weight: .black))
+                                        .foregroundStyle(
+                                            completed
+                                                ? Color(red: 0.14, green: 0.16, blue: 0.20)
+                                                : (unlocked ? Color(red: 1.0, green: 0.84, blue: 0.30) : Color(red: 0.98, green: 0.78, blue: 0.28).opacity(0.45))
+                                        )
+                                    Image(systemName: "timer")
+                                        .font(.system(size: 8.5, weight: .black))
+                                        .foregroundStyle(
+                                            completed
+                                                ? Color(red: 0.14, green: 0.16, blue: 0.20)
+                                                : (unlocked ? timedOrange : timedOrange.opacity(0.45))
+                                        )
+                                }
+                            } else if isBoss {
                                 Image(systemName: "crown.fill")
                                     .font(.system(size: 9.5, weight: .black))
                                     .foregroundStyle(
@@ -618,6 +690,24 @@ struct LevelsBottomPanel: View {
                                             : (unlocked ? Color(red: 1.0, green: 0.84, blue: 0.30) : Color(red: 0.98, green: 0.78, blue: 0.28).opacity(0.45))
                                     )
                                     .shadow(color: (!completed && unlocked) ? Color(red: 1.0, green: 0.82, blue: 0.24).opacity(0.75) : .clear, radius: 3)
+                            } else if isTimed {
+                                Image(systemName: "timer")
+                                    .font(.system(size: 9.5, weight: .black))
+                                    .foregroundStyle(
+                                        completed
+                                            ? Color(red: 0.14, green: 0.16, blue: 0.20)
+                                            : (unlocked ? timedOrange : timedOrange.opacity(0.48))
+                                    )
+                                    .shadow(color: (!completed && unlocked) ? timedOrange.opacity(0.75) : .clear, radius: 3)
+                            } else if isOneShot {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .font(.system(size: 9.0, weight: .black))
+                                    .foregroundStyle(
+                                        completed
+                                            ? Color(red: 0.14, green: 0.16, blue: 0.20)
+                                            : (unlocked ? oneShotRed : oneShotRed.opacity(0.48))
+                                    )
+                                    .shadow(color: (!completed && unlocked) ? oneShotRed.opacity(0.75) : .clear, radius: 3)
                             } else if completed {
                                 DiamondShape()
                                     .fill(Color(red: 0.16, green: 0.96, blue: 0.60))
@@ -634,11 +724,21 @@ struct LevelsBottomPanel: View {
                             }
 
                             Text("\(lv)")
-                                .font(.system(size: 16, weight: .heavy, design: .monospaced))
+                                .font(.system(size: tileHeight < 50 ? 14.5 : 15.5, weight: .heavy, design: .monospaced))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
                                 .foregroundStyle(
                                     completed
                                         ? Color(red: 0.10, green: 0.12, blue: 0.17)
-                                        : (unlocked ? (isBoss ? Color(red: 1.0, green: 0.88, blue: 0.44) : Color.white) : Color.white.opacity(0.28))
+                                        : (unlocked
+                                            ? (isBoss
+                                                ? Color(red: 1.0, green: 0.88, blue: 0.44)
+                                                : (isTimed
+                                                    ? Color(red: 1.0, green: 0.78, blue: 0.50)
+                                                    : (isOneShot ? Color(red: 1.0, green: 0.62, blue: 0.64) : Color.white)))
+                                            : (isTimed
+                                                ? timedOrange.opacity(0.40)
+                                                : (isOneShot ? oneShotRed.opacity(0.40) : Color.white.opacity(0.28))))
                                 )
 
                             if completed {
@@ -646,7 +746,7 @@ struct LevelsBottomPanel: View {
                             }
                         }
                         .frame(maxWidth: .infinity)
-                        .frame(height: 54)
+                        .frame(height: tileHeight)
                         .background(
                             CutCornerShape(cut: 7)
                                 .fill(
@@ -661,7 +761,11 @@ struct LevelsBottomPanel: View {
                                         )
                                         : LinearGradient(
                                             colors: [
-                                                (isBoss ? Color(red: 0.24, green: 0.21, blue: 0.16) : Color(red: 0.17, green: 0.20, blue: 0.28)).opacity(unlocked ? 1.0 : 0.52),
+                                                (isBoss
+                                                    ? Color(red: 0.24, green: 0.21, blue: 0.16)
+                                                    : (isTimed
+                                                        ? Color(red: 0.24, green: 0.17, blue: 0.15)
+                                                        : (isOneShot ? Color(red: 0.25, green: 0.14, blue: 0.17) : Color(red: 0.17, green: 0.20, blue: 0.28)))).opacity(unlocked ? 1.0 : 0.52),
                                                 Color(red: 0.11, green: 0.13, blue: 0.19).opacity(unlocked ? 1.0 : 0.52)
                                             ],
                                             startPoint: .top,
@@ -676,11 +780,22 @@ struct LevelsBottomPanel: View {
                                         ? Color(red: 1.0, green: 0.92, blue: 0.62).opacity(0.85)
                                         : (isNextUp
                                             ? chapter.accentColor.opacity(0.95)
-                                            : (isBoss ? Color(red: 0.99, green: 0.80, blue: 0.30).opacity(unlocked ? 0.72 : 0.32) : Color.white.opacity(unlocked ? 0.18 : 0.08))),
-                                    lineWidth: (isNextUp || (isBoss && unlocked)) ? 1.6 : 1.0
+                                            : (isBoss
+                                                ? Color(red: 0.99, green: 0.80, blue: 0.30).opacity(unlocked ? 0.72 : 0.32)
+                                                : (isTimed
+                                                    ? timedOrange.opacity(unlocked ? 0.72 : 0.30)
+                                                    : (isOneShot ? oneShotRed.opacity(unlocked ? 0.72 : 0.30) : Color.white.opacity(unlocked ? 0.18 : 0.08))))),
+                                    lineWidth: (isNextUp || ((isBoss || isTimed || isOneShot) && unlocked)) ? 1.6 : 1.0
                                 )
                         )
-                        .shadow(color: isNextUp ? chapter.accentColor.opacity(0.32) : (isBoss && unlocked && !completed ? Color(red: 0.98, green: 0.76, blue: 0.24).opacity(0.24) : .clear), radius: 7)
+                        .shadow(
+                            color: isNextUp
+                                ? chapter.accentColor.opacity(0.32)
+                                : ((isBoss || isTimed || isOneShot) && unlocked && !completed
+                                    ? (isBoss ? Color(red: 0.98, green: 0.76, blue: 0.24) : (isTimed ? timedOrange : oneShotRed)).opacity(0.24)
+                                    : .clear),
+                            radius: 7
+                        )
                     }
                     .buttonStyle(.plain)
                     .disabled(!unlocked)
@@ -688,6 +803,6 @@ struct LevelsBottomPanel: View {
                 }
             }
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, horizontalPadding)
     }
 }

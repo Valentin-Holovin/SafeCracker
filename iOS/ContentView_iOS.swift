@@ -6,7 +6,14 @@ struct ContentView_iOS: View {
     var body: some View {
         let l = engine.l10n
         GeometryReader { geo in
-            let compactHeight = geo.size.height < 720
+            let isSE = geo.size.height < 690
+            let isCompactWidth = geo.size.width <= 385
+            let isMini = !isSE && (geo.size.height < 745 || isCompactWidth)
+            let hPad: CGFloat = isCompactWidth ? 14 : 18
+            let vpHeight = viewportHeight(for: geo.size, isSE: isSE, isMini: isMini)
+            let hubScale = min(1.0, max(0.70, vpHeight / 305.0))
+            let gridDensity: LevelsGridDensity = isSE ? .ultraCompact : (isMini ? .mini : .regular)
+
             ZStack {
                 // Deep low-poly studio slate background
                 LinearGradient(
@@ -35,26 +42,26 @@ struct ContentView_iOS: View {
                 .animation(.easeInOut(duration: 0.2), value: engine.flash)
 
                 VStack(spacing: 0) {
-                    topHeaderBar(l: l)
-                        .padding(.top, compactHeight ? 6 : 10)
-                        .padding(.horizontal, 14)
+                    topHeaderBar(l: l, isCompactWidth: isCompactWidth)
+                        .padding(.top, isSE ? 4 : (isMini ? 6 : 10))
+                        .padding(.horizontal, hPad)
 
                     if engine.screen == .menu {
-                        menuTitleSection(l: l)
-                            .padding(.top, compactHeight ? 12 : 20)
+                        menuTitleSection(l: l, isSE: isSE, isMini: isMini)
+                            .padding(.top, isSE ? 8 : (isMini ? 14 : 20))
                             .transition(.opacity.combined(with: .move(edge: .top)))
                     } else if engine.screen == .playing && (engine.phase == .playing || engine.phase == .unlocking) {
-                        tumblerRow
-                            .padding(.top, compactHeight ? 10 : 16)
+                        tumblerRow(availableWidth: geo.size.width, isSE: isSE)
+                            .padding(.top, isSE ? 8 : (isMini ? 10 : 16))
                             .transition(.opacity.combined(with: .move(edge: .top)))
 
-                        directionBanner(l: l)
-                            .padding(.top, compactHeight ? 8 : 11)
+                        directionBanner(l: l, isSE: isSE)
+                            .padding(.top, isSE ? 6 : (isMini ? 8 : 11))
                             .transition(.opacity)
 
-                        if engine.isEndlessMode && !engine.activeModifiers.isEmpty {
+                        if !engine.activeModifiers.isEmpty {
                             endlessModifiersRow(l: l)
-                                .padding(.top, 6)
+                                .padding(.top, isSE ? 4 : 6)
                                 .transition(.opacity)
                         }
                     }
@@ -63,61 +70,62 @@ struct ContentView_iOS: View {
                     ZStack {
                         VaultInteractiveView_iOS(engine: engine)
                             .frame(maxWidth: .infinity)
-                            .frame(height: viewportHeight(for: geo.size))
+                            .frame(height: vpHeight)
 
                         if engine.screen == .playing && engine.phase == .playing {
                             CenterHubHUDView(readout: engine.dialReadout, isBlind: engine.isBlindModeActive)
+                                .scaleEffect(hubScale)
                                 .transition(.opacity)
                         }
                     }
-                    .padding(.top, engine.screen == .playing && engine.phase == .cracked ? 8 : 2)
+                    .padding(.top, engine.screen == .playing && engine.phase == .cracked ? (isSE ? 4 : 8) : 2)
 
                     switch engine.screen {
                     case .menu:
-                        Spacer(minLength: 8)
-                        menuButtonsSection(l: l)
-                            .padding(.horizontal, 18)
+                        Spacer(minLength: isSE ? 4 : 8)
+                        menuButtonsSection(l: l, isSE: isSE)
+                            .padding(.horizontal, hPad)
                             .transition(.opacity.combined(with: .move(edge: .bottom)))
 
-                        Spacer(minLength: 10)
-                        menuFooterBar(l: l)
-                            .padding(.horizontal, 18)
-                            .padding(.bottom, 12)
+                        Spacer(minLength: isSE ? 6 : 10)
+                        menuFooterBar(l: l, isCompactWidth: isCompactWidth)
+                            .padding(.horizontal, hPad)
+                            .padding(.bottom, isSE ? 8 : 12)
 
                     case .playing:
                         if engine.phase == .cracked {
-                            victoryOverlay(l: l)
-                                .padding(.horizontal, 14)
+                            victoryOverlay(l: l, isSE: isSE)
+                                .padding(.horizontal, hPad)
                                 .transition(.opacity.combined(with: .move(edge: .bottom)))
                         } else if engine.phase == .failed {
                             failedOverlay(l: l)
-                                .padding(.horizontal, 14)
+                                .padding(.horizontal, hPad)
                                 .transition(.opacity.combined(with: .move(edge: .bottom)))
                         }
 
-                        Spacer(minLength: 6)
+                        Spacer(minLength: isSE ? 4 : 6)
 
                         if engine.phase == .playing {
-                            mobileThumbControls(l: l)
-                                .padding(.horizontal, 18)
-                                .padding(.bottom, compactHeight ? 8 : 14)
+                            mobileThumbControls(l: l, isSE: isSE)
+                                .padding(.horizontal, hPad)
+                                .padding(.bottom, isSE ? 6 : (isMini ? 10 : 14))
                         }
 
                         Rectangle()
                             .fill(Color.white.opacity(0.07))
                             .frame(height: 1)
-                            .padding(.horizontal, 18)
-                            .padding(.bottom, 8)
+                            .padding(.horizontal, hPad)
+                            .padding(.bottom, isSE ? 6 : 8)
 
-                        gameplayFooterBar(l: l)
-                            .padding(.horizontal, 18)
-                            .padding(.bottom, 10)
+                        gameplayFooterBar(l: l, isCompactWidth: isCompactWidth)
+                            .padding(.horizontal, hPad)
+                            .padding(.bottom, isSE ? 8 : 10)
 
                     case .levels:
-                        LevelsBottomPanel(engine: engine)
-                            .padding(.top, 4)
+                        LevelsBottomPanel(engine: engine, density: gridDensity)
+                            .padding(.top, isSE ? 2 : 4)
                             .transition(.opacity.combined(with: .move(edge: .bottom)))
-                        Spacer(minLength: 10)
+                        Spacer(minLength: isSE ? 4 : 10)
 
                     case .trophies:
                         TrophiesBottomPanel(engine: engine)
@@ -148,7 +156,7 @@ struct ContentView_iOS: View {
     // MARK: - Top Header Bar
 
     @ViewBuilder
-    private func topHeaderBar(l: L10n) -> some View {
+    private func topHeaderBar(l: L10n, isCompactWidth: Bool) -> some View {
         HStack(spacing: 6) {
             switch engine.screen {
             case .menu:
@@ -171,12 +179,12 @@ struct ContentView_iOS: View {
                     }
                 }
                 .padding(.horizontal, 10)
-                .frame(height: 32)
+                .frame(height: 30)
                 .background(CutCornerShape(cut: 5).fill(Color.white.opacity(0.06)))
                 .overlay(CutCornerShape(cut: 5).strokeBorder(Color.white.opacity(0.13), lineWidth: 1))
 
             case .playing:
-                HStack(spacing: 5) {
+                HStack(spacing: 6) {
                     FacetedIconButton(
                         systemName: "house.fill",
                         isActive: false,
@@ -186,12 +194,15 @@ struct ContentView_iOS: View {
                         engine.returnToMenu()
                     }
 
-                    Text("SAFECRACKER")
-                        .font(.system(size: 11.5, weight: .heavy, design: .rounded))
-                        .tracking(0.4)
-                        .foregroundStyle(Color.white.opacity(0.95))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
+                    // On 375pt iPhone 13 mini / SE 3, keep gameplay bar ultra-clean without crowding the level badge!
+                    if !isCompactWidth {
+                        Text("SAFECRACKER")
+                            .font(.system(size: 11.5, weight: .heavy, design: .rounded))
+                            .tracking(0.4)
+                            .foregroundStyle(Color.white.opacity(0.95))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
 
                     if engine.isEndlessMode {
                         let isBoss = engine.isCurrentLevelBoss
@@ -212,60 +223,74 @@ struct ContentView_iOS: View {
                         .overlay(CutCornerShape(cut: 4).strokeBorder(tint.opacity(0.65), lineWidth: 1))
                     } else {
                         let isBoss = LootItem.rareReward(forBossLevel: engine.currentLevel) != nil
+                        let isTimed = VaultConfig.isTimedLevel(engine.currentLevel)
+                        let isOneShot = VaultConfig.isOneShotLevel(engine.currentLevel)
+                        let badgeTint = isBoss
+                            ? Color(red: 0.99, green: 0.84, blue: 0.36)
+                            : (isTimed
+                                ? Color(red: 1.0, green: 0.64, blue: 0.26)
+                                : (isOneShot ? VaultModifier.oneShot.accentColor : engine.activeChapter.accentColor))
                         HStack(spacing: 3) {
                             if isBoss {
                                 Image(systemName: "crown.fill")
                                     .font(.system(size: 8.5, weight: .bold))
                                     .foregroundStyle(Color(red: 0.99, green: 0.82, blue: 0.30))
                             }
+                            if isTimed {
+                                Image(systemName: "timer")
+                                    .font(.system(size: 8.5, weight: .bold))
+                                    .foregroundStyle(Color(red: 1.0, green: 0.62, blue: 0.24))
+                            }
+                            if isOneShot {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .font(.system(size: 8.5, weight: .bold))
+                                    .foregroundStyle(VaultModifier.oneShot.accentColor)
+                            }
                             Text(l.levelShort(engine.currentLevel))
                                 .font(.system(size: 10, weight: .black, design: .monospaced))
-                                .foregroundStyle(isBoss ? Color(red: 0.99, green: 0.84, blue: 0.36) : engine.activeChapter.accentColor)
+                                .foregroundStyle(badgeTint)
                         }
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
-                        .background(
-                            CutCornerShape(cut: 4)
-                                .fill((isBoss ? Color(red: 0.98, green: 0.78, blue: 0.26) : engine.activeChapter.accentColor).opacity(0.16))
-                        )
-                        .overlay(
-                            CutCornerShape(cut: 4)
-                                .strokeBorder((isBoss ? Color(red: 0.99, green: 0.82, blue: 0.32) : engine.activeChapter.accentColor).opacity(0.65), lineWidth: 1)
-                        )
+                        .background(CutCornerShape(cut: 4).fill(badgeTint.opacity(0.16)))
+                        .overlay(CutCornerShape(cut: 4).strokeBorder(badgeTint.opacity(0.65), lineWidth: 1))
                     }
                 }
 
             case .trophies, .levels:
-                HStack(spacing: 7) {
+                HStack(spacing: isCompactWidth ? 5 : 7) {
                     Button(action: { engine.returnToMenu() }) {
-                        HStack(spacing: 4) {
+                        HStack(spacing: 3.5) {
                             Image(systemName: "chevron.left")
-                                .font(.system(size: 11, weight: .bold))
+                                .font(.system(size: 10.5, weight: .bold))
                             Text(l.backToMenu)
-                                .font(.system(size: 11, weight: .heavy, design: .monospaced))
+                                .font(.system(size: 10.5, weight: .heavy, design: .monospaced))
+                                .lineLimit(1)
                         }
                         .foregroundStyle(Color.white.opacity(0.88))
-                        .padding(.horizontal, 9)
-                        .frame(height: 30)
+                        .padding(.horizontal, isCompactWidth ? 8 : 9)
+                        .frame(height: 28)
                         .background(CutCornerShape(cut: 5).fill(Color.white.opacity(0.07)))
                         .overlay(CutCornerShape(cut: 5).strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
 
                     Text(engine.screen == .trophies ? l.trophies : l.levelsButton)
-                        .font(.system(size: 13.5, weight: .heavy, design: .rounded))
-                        .tracking(0.8)
+                        .font(.system(size: isCompactWidth ? 12.5 : 13.5, weight: .heavy, design: .rounded))
+                        .tracking(0.6)
                         .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.30))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.75)
+                        .minimumScaleFactor(0.72)
 
                     if engine.screen == .levels {
                         HStack(spacing: 3) {
                             Image(systemName: "star.fill")
-                                .font(.system(size: 9, weight: .bold))
+                                .font(.system(size: 8.5, weight: .bold))
                             Text("\(engine.totalStarsEarned)/\(VaultConfig.maxTotalStars)")
-                                .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                                .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
+                                .lineLimit(1)
                         }
+                        .fixedSize(horizontal: true, vertical: false)
                         .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.30))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)
@@ -320,11 +345,11 @@ struct ContentView_iOS: View {
 
     // MARK: - Main Menu
 
-    private func menuTitleSection(l: L10n) -> some View {
-        VStack(spacing: 8) {
+    private func menuTitleSection(l: L10n, isSE: Bool, isMini: Bool) -> some View {
+        VStack(spacing: isSE ? 5 : 8) {
             Text("SAFECRACKER")
-                .font(.system(size: 32, weight: .black, design: .rounded))
-                .tracking(2.4)
+                .font(.system(size: isSE ? 27 : (isMini ? 30 : 32), weight: .black, design: .rounded))
+                .tracking(isSE ? 1.8 : 2.4)
                 .foregroundStyle(
                     LinearGradient(
                         colors: [Color.white, Color(white: 0.84)],
@@ -335,11 +360,13 @@ struct ContentView_iOS: View {
                 .shadow(color: Color.black.opacity(0.45), radius: 6, y: 2)
 
             Text(l.subtitlePill)
-                .font(.system(size: 10.5, weight: .black, design: .monospaced))
-                .tracking(1.3)
+                .font(.system(size: isSE ? 9.5 : 10.5, weight: .black, design: .monospaced))
+                .tracking(1.1)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .foregroundStyle(Color(red: 0.10, green: 0.12, blue: 0.17))
                 .padding(.horizontal, 12)
-                .padding(.vertical, 5)
+                .padding(.vertical, isSE ? 4 : 5)
                 .background(
                     CutCornerShape(cut: 5)
                         .fill(
@@ -357,8 +384,8 @@ struct ContentView_iOS: View {
         }
     }
 
-    private func menuButtonsSection(l: L10n) -> some View {
-        VStack(spacing: 12) {
+    private func menuButtonsSection(l: L10n, isSE: Bool) -> some View {
+        VStack(spacing: isSE ? 9 : 12) {
             FacetedHeroPlayButton(
                 title: l.playButton,
                 subtitleBadge: l.levelShort(engine.highestUnlockedLevel)
@@ -366,7 +393,7 @@ struct ContentView_iOS: View {
                 engine.enterCurrentCampaignLevel()
             }
 
-            HStack(spacing: 10) {
+            HStack(spacing: isSE ? 8 : 10) {
                 MenuSecondaryButton(
                     iconName: "square.grid.3x3.fill",
                     iconColor: engine.activeChapter.accentColor,
@@ -390,37 +417,40 @@ struct ContentView_iOS: View {
         }
     }
 
-    private func menuFooterBar(l: L10n) -> some View {
+    private func menuFooterBar(l: L10n, isCompactWidth: Bool) -> some View {
         let chapter = engine.activeChapter
-        return VStack(spacing: 10) {
+        return VStack(spacing: 8) {
             Rectangle()
                 .fill(Color.white.opacity(0.08))
                 .frame(height: 1)
 
-            HStack {
-                HStack(spacing: 8) {
+            HStack(spacing: 6) {
+                HStack(spacing: 6) {
                     Text(l.bestLabel)
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .font(.system(size: isCompactWidth ? 10 : 11, weight: .bold, design: .monospaced))
                         .foregroundStyle(Color.white.opacity(0.45))
 
                     Text(engine.bestTime.map(formattedTime) ?? "--:--.-")
-                        .font(.system(size: 13.5, weight: .heavy, design: .monospaced))
+                        .font(.system(size: isCompactWidth ? 12 : 13.5, weight: .heavy, design: .monospaced))
                         .foregroundStyle(Color(red: 0.98, green: 0.80, blue: 0.34))
+                        .fixedSize(horizontal: true, vertical: false)
                 }
 
-                Spacer()
+                Spacer(minLength: 4)
 
-                HStack(spacing: 6) {
+                HStack(spacing: 5) {
                     DiamondShape()
                         .fill(chapter.accentColor)
                         .frame(width: 7, height: 7)
                     Text(l.chapterName(chapter).uppercased())
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .font(.system(size: isCompactWidth ? 9.5 : 10, weight: .bold, design: .monospaced))
                         .foregroundStyle(Color.white.opacity(0.70))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                     Text(l.pinCountLabel(chapter.pinCount))
-                        .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
+                        .font(.system(size: 9, weight: .heavy, design: .monospaced))
                         .foregroundStyle(chapter.accentColor)
+                        .fixedSize(horizontal: true, vertical: false)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(CutCornerShape(cut: 3).fill(chapter.accentColor.opacity(0.14)))
@@ -431,9 +461,10 @@ struct ContentView_iOS: View {
 
     // MARK: - Gameplay Thumb Controls (◀ -1 | LOCK PIN | +1 ▶)
 
-    private func mobileThumbControls(l: L10n) -> some View {
-        HStack(spacing: 10) {
-            nudgeButton(systemName: "chevron.left") {
+    private func mobileThumbControls(l: L10n, isSE: Bool) -> some View {
+        let btnHeight: CGFloat = isSE ? 48 : 54
+        return HStack(spacing: isSE ? 8 : 10) {
+            nudgeButton(systemName: "chevron.left", size: btnHeight) {
                 engine.nudgeByTicks(-1)
             }
 
@@ -444,16 +475,19 @@ struct ContentView_iOS: View {
                     engine.updateForcePressure(0.0)
                 }
             } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: 7) {
                     Image(systemName: "lock.open.fill")
-                        .font(.system(size: 15, weight: .black))
+                        .font(.system(size: isSE ? 13.5 : 15, weight: .black))
                     Text(l.lockPinButton)
-                        .font(.system(size: 15, weight: .black, design: .rounded))
-                        .tracking(1.4)
+                        .font(.system(size: isSE ? 13.5 : 15, weight: .black, design: .rounded))
+                        .tracking(isSE ? 1.0 : 1.4)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
                 }
                 .foregroundStyle(Color(red: 0.09, green: 0.11, blue: 0.16))
+                .padding(.horizontal, 10)
                 .frame(maxWidth: .infinity)
-                .frame(height: 54)
+                .frame(height: btnHeight)
                 .background(
                     CutCornerShape(cut: 10)
                         .fill(
@@ -475,18 +509,18 @@ struct ContentView_iOS: View {
             }
             .buttonStyle(.plain)
 
-            nudgeButton(systemName: "chevron.right") {
+            nudgeButton(systemName: "chevron.right", size: btnHeight) {
                 engine.nudgeByTicks(1)
             }
         }
     }
 
-    private func nudgeButton(systemName: String, action: @escaping () -> Void) -> some View {
+    private func nudgeButton(systemName: String, size: CGFloat, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: 18, weight: .black))
+                .font(.system(size: size < 50 ? 16 : 18, weight: .black))
                 .foregroundStyle(Color.white.opacity(0.88))
-                .frame(width: 54, height: 54)
+                .frame(width: size, height: size)
                 .background(
                     CutCornerShape(cut: 10)
                         .fill(
@@ -504,9 +538,15 @@ struct ContentView_iOS: View {
 
     // MARK: - Tumblers, Direction, Modifiers & Overlays
 
-    private var tumblerRow: some View {
-        let count = engine.combination.count
-        let spacing: CGFloat = count >= 5 ? 3 : (count == 4 ? 4 : 7)
+    private func tumblerRow(availableWidth: CGFloat, isSE: Bool) -> some View {
+        let count = max(1, engine.combination.count)
+        let spacing: CGFloat = count >= 5 ? 2.5 : (count == 4 ? 4 : 7)
+        let chevronWidth: CGFloat = count >= 4 ? 8 : 10
+        let outerPad: CGFloat = 12
+        let usable = max(220, availableWidth - outerPad * 2)
+        let overhead = CGFloat(max(0, count - 1)) * (chevronWidth + spacing * 2)
+        let maxTileW = floor((usable - overhead) / CGFloat(count))
+
         return HStack(spacing: spacing) {
             ForEach(Array(engine.combination.enumerated()), id: \.offset) { idx, digit in
                 if idx > 0 {
@@ -526,28 +566,32 @@ struct ContentView_iOS: View {
                     isLocked: idx < engine.lockedCount,
                     isActive: idx == engine.lockedCount && engine.phase == .playing,
                     totalPins: count,
-                    accentColor: engine.activeChapter.accentColor
+                    accentColor: engine.activeChapter.accentColor,
+                    maxTileWidth: maxTileW,
+                    compactHeight: isSE
                 )
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, outerPad)
     }
 
-    private func directionBanner(l: L10n) -> some View {
-        HStack(spacing: 7) {
+    private func directionBanner(l: L10n, isSE: Bool) -> some View {
+        HStack(spacing: 6) {
             Image(systemName: engine.activeDirection.symbol)
-                .font(.system(size: 12, weight: .heavy))
+                .font(.system(size: isSE ? 11 : 12, weight: .heavy))
             Text(l.directionLabel(engine.activeDirection, wrongWay: engine.wrongDirectionWarning))
-                .font(.system(size: 11, weight: .bold, design: .monospaced))
-                .tracking(1.0)
+                .font(.system(size: isSE ? 10 : 11, weight: .bold, design: .monospaced))
+                .tracking(0.8)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .foregroundStyle(
             engine.wrongDirectionWarning
                 ? Color(red: 1.0, green: 0.44, blue: 0.38)
                 : Color(red: 0.98, green: 0.84, blue: 0.48).opacity(0.92)
         )
-        .padding(.horizontal, 14)
-        .padding(.vertical, 5)
+        .padding(.horizontal, 12)
+        .padding(.vertical, isSE ? 4 : 5)
         .background(
             CutCornerShape(cut: 6)
                 .fill(engine.wrongDirectionWarning ? Color.red.opacity(0.16) : Color.white.opacity(0.05))
@@ -582,16 +626,18 @@ struct ContentView_iOS: View {
         }
     }
 
-    private func victoryOverlay(l: L10n) -> some View {
-        VStack(spacing: 7) {
+    private func victoryOverlay(l: L10n, isSE: Bool) -> some View {
+        VStack(spacing: isSE ? 5 : 7) {
             HStack(spacing: 8) {
                 Text(l.vaultWord)
                     .foregroundStyle(Color(red: 0.98, green: 0.78, blue: 0.28))
                 Text(l.crackedWord)
                     .foregroundStyle(Color(red: 0.18, green: 0.94, blue: 0.62))
             }
-            .font(.system(size: 21, weight: .black, design: .rounded))
-            .tracking(1.6)
+            .font(.system(size: isSE ? 19 : 21, weight: .black, design: .rounded))
+            .tracking(1.4)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
 
             if !engine.isDailyMode && !engine.isEndlessMode {
                 VictoryStarsRowView(
@@ -643,8 +689,10 @@ struct ContentView_iOS: View {
                 }
 
                 Text("\(l.timeLabel): \(formattedTime(engine.timerModel.elapsedTime))   |   \(l.codeLabel): \(formattedCombo)")
-                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
                     .foregroundStyle(Color.white.opacity(0.70))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
 
             LootCollectionBadgeRow(
@@ -710,36 +758,44 @@ struct ContentView_iOS: View {
         }
     }
 
-    private func gameplayFooterBar(l: L10n) -> some View {
-        HStack {
-            HStack(spacing: 8) {
-                LiveTimerTextView(timerModel: engine.timerModel, fontSize: 16)
+    private func gameplayFooterBar(l: L10n, isCompactWidth: Bool) -> some View {
+        let hideTriesWord = isCompactWidth && engine.maxAttemptsForRound >= 4 && engine.bestTime != nil
+        return HStack(spacing: 6) {
+            HStack(spacing: isCompactWidth ? 5 : 8) {
+                LiveTimerTextView(timerModel: engine.timerModel, fontSize: isCompactWidth ? 14.5 : 16)
+                    .fixedSize(horizontal: true, vertical: false)
 
                 if let best = engine.bestTime {
                     Text("\(l.bestLabel) \(formattedTime(best))")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .font(.system(size: isCompactWidth ? 9 : 10, weight: .bold, design: .monospaced))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
                         .foregroundStyle(Color(red: 0.98, green: 0.78, blue: 0.30).opacity(0.88))
-                        .padding(.horizontal, 7)
+                        .padding(.horizontal, isCompactWidth ? 5.5 : 7)
                         .padding(.vertical, 3)
                         .background(CutCornerShape(cut: 4).fill(Color.white.opacity(0.06)))
                         .overlay(CutCornerShape(cut: 4).strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
                 }
             }
 
-            Spacer()
+            Spacer(minLength: 4)
 
-            HStack(spacing: 6) {
-                Text(l.triesLabel)
-                    .font(.system(size: 9.5, weight: .bold, design: .monospaced))
-                    .foregroundStyle(Color.white.opacity(0.42))
+            HStack(spacing: isCompactWidth ? 4 : 6) {
+                if !hideTriesWord {
+                    Text(l.triesLabel)
+                        .font(.system(size: isCompactWidth ? 8.5 : 9.5, weight: .bold, design: .monospaced))
+                        .lineLimit(1)
+                        .foregroundStyle(Color.white.opacity(0.42))
+                }
 
-                HStack(spacing: 5) {
+                HStack(spacing: isCompactWidth ? 4 : 5) {
                     ForEach(0..<engine.maxAttemptsForRound, id: \.self) { idx in
-                        AttemptCrystalView(isLit: idx < engine.attemptsLeft)
+                        AttemptCrystalView(isLit: idx < engine.attemptsLeft, size: isCompactWidth ? 12 : 14)
                     }
                 }
             }
-            .padding(.horizontal, 10)
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, isCompactWidth ? 8 : 10)
             .padding(.vertical, 5)
             .background(CutCornerShape(cut: 5).fill(Color.white.opacity(0.04)))
             .overlay(CutCornerShape(cut: 5).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
@@ -748,24 +804,35 @@ struct ContentView_iOS: View {
 
     // MARK: - Responsive Geometry Helpers
 
-    private func viewportHeight(for size: CGSize) -> CGFloat {
+    private func viewportHeight(for size: CGSize, isSE: Bool, isMini: Bool) -> CGFloat {
         let h = size.height
         switch engine.screen {
         case .menu:
-            return max(260, min(370, h * 0.44))
+            if isSE { return max(210, min(275, h * 0.41)) }
+            if isMini { return max(260, min(325, h * 0.43)) }
+            return max(280, min(370, h * 0.44))
         case .playing:
             if engine.phase == .cracked {
-                return max(210, min(300, h * 0.34))
+                if isSE { return max(175, min(215, h * 0.31)) }
+                if isMini { return max(215, min(260, h * 0.34)) }
+                return max(225, min(300, h * 0.34))
             }
             if engine.phase == .failed {
-                return max(240, min(330, h * 0.39))
+                if isSE { return max(195, min(240, h * 0.35)) }
+                if isMini { return max(245, min(295, h * 0.39)) }
+                return max(255, min(330, h * 0.39))
             }
-            let modPenalty: CGFloat = (engine.isEndlessMode && !engine.activeModifiers.isEmpty) ? 24 : 0
-            return max(245, min(365, h * 0.43) - modPenalty)
+            let modPenalty: CGFloat = !engine.activeModifiers.isEmpty ? (isSE ? 20 : 24) : 0
+            if isSE { return max(205, min(280, h * 0.41) - modPenalty) }
+            if isMini { return max(255, min(340, h * 0.44) - modPenalty) }
+            return max(265, min(365, h * 0.44) - modPenalty)
         case .levels:
-            return max(210, min(310, h * 0.36))
+            if isSE { return max(175, min(210, h * 0.31)) }
+            if isMini { return max(220, min(258, h * 0.34)) }
+            return max(225, min(285, h * 0.34))
         case .trophies:
-            return max(300, min(420, h * 0.50))
+            if isSE { return max(250, min(320, h * 0.47)) }
+            return max(290, min(420, h * 0.50))
         }
     }
 

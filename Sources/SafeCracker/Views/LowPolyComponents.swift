@@ -113,18 +113,32 @@ struct TumblerTileView: View {
     let isActive: Bool
     let totalPins: Int
     let accentColor: Color
+    var maxTileWidth: CGFloat? = nil
+    var compactHeight: Bool = false
 
     private var tileWidth: CGFloat {
+        let base: CGFloat
         switch totalPins {
-        case 1: return 98
-        case 2: return 92
-        case 3: return 88
-        case 4: return 76
-        default: return 64
+        case 1: base = 98
+        case 2: base = 92
+        case 3: base = 88
+        case 4: base = 76
+        default: base = 64
         }
+        if let cap = maxTileWidth {
+            return min(base, cap)
+        }
+        return base
     }
 
     private var tileHeight: CGFloat {
+        if compactHeight {
+            switch totalPins {
+            case 1...3: return 60
+            case 4: return 56
+            default: return 52
+            }
+        }
         switch totalPins {
         case 1...3: return 72
         case 4: return 66
@@ -134,13 +148,23 @@ struct TumblerTileView: View {
 
     private var cutSize: CGFloat {
         switch totalPins {
-        case 1...3: return 10
-        case 4: return 8
-        default: return 7
+        case 1...3: return compactHeight ? 8 : 10
+        case 4: return 7
+        default: return 6
         }
     }
 
     private var digitFontSize: CGFloat {
+        if tileWidth < 60 {
+            return compactHeight ? 17 : 18
+        }
+        if compactHeight {
+            switch totalPins {
+            case 1...3: return 23
+            case 4: return 20
+            default: return 18
+            }
+        }
         switch totalPins {
         case 1...3: return 27
         case 4: return 23
@@ -327,6 +351,7 @@ struct ForcePressRingView: View {
 
 struct AttemptCrystalView: View {
     let isLit: Bool
+    var size: CGFloat = 14
 
     var body: some View {
         DiamondShape()
@@ -353,7 +378,7 @@ struct AttemptCrystalView: View {
                         lineWidth: 1
                     )
             )
-            .frame(width: 14, height: 14)
+            .frame(width: size, height: size)
             .shadow(color: isLit ? Color(red: 1.0, green: 0.28, blue: 0.30).opacity(0.65) : .clear, radius: 5)
             .scaleEffect(isLit ? 1.0 : 0.84)
             .animation(.easeOut(duration: 0.20), value: isLit)
@@ -405,9 +430,11 @@ struct FacetedGoldButton: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 13, weight: .heavy, design: .rounded))
-                .tracking(1.6)
+                .tracking(1.3)
+                .lineLimit(1)
+                .minimumScaleFactor(0.74)
                 .foregroundStyle(Color(red: 0.09, green: 0.11, blue: 0.16))
-                .padding(.horizontal, 26)
+                .padding(.horizontal, 20)
                 .padding(.vertical, 11)
                 .background(
                     CutCornerShape(cut: 8)
