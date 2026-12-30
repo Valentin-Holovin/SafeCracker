@@ -1,4 +1,8 @@
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import Combine
 import Foundation
 import SwiftUI
@@ -187,8 +191,16 @@ final class SafeGameEngine: ObservableObject {
     }
 
     private func setupAppLifecycleObservers() {
+        #if os(macOS)
+        let resignName = NSApplication.didResignActiveNotification
+        let activeName = NSApplication.didBecomeActiveNotification
+        #else
+        let resignName = UIApplication.willResignActiveNotification
+        let activeName = UIApplication.didBecomeActiveNotification
+        #endif
+
         resignObserver = NotificationCenter.default.addObserver(
-            forName: NSApplication.didResignActiveNotification,
+            forName: resignName,
             object: nil,
             queue: .main
         ) { [weak self] _ in
@@ -199,7 +211,7 @@ final class SafeGameEngine: ObservableObject {
         }
 
         becomeActiveObserver = NotificationCenter.default.addObserver(
-            forName: NSApplication.didBecomeActiveNotification,
+            forName: activeName,
             object: nil,
             queue: .main
         ) { [weak self] _ in
@@ -427,8 +439,7 @@ final class SafeGameEngine: ObservableObject {
         ⏱ \(timeStr)  \(triesStr)  \(currentLoot.shareEmoji)
         github.com/Valentin-Holovin/SafeCracker
         """
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(summary, forType: .string)
+        PlatformClipboard.copy(summary)
 
         copiedDailyShare = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { [weak self] in

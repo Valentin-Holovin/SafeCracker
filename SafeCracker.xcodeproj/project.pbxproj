@@ -1,0 +1,293 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B00000010000000000000001 /* Sources/SafeCracker/Models/PlatformCompat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000010000000000000001 /* Sources/SafeCracker/Models/PlatformCompat.swift */; };
+		B00000020000000000000002 /* Sources/SafeCracker/Models/GameTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000020000000000000002 /* Sources/SafeCracker/Models/GameTypes.swift */; };
+		B00000030000000000000003 /* Sources/SafeCracker/Models/Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000030000000000000003 /* Sources/SafeCracker/Models/Localization.swift */; };
+		B00000040000000000000004 /* Sources/SafeCracker/Audio/HapticEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000040000000000000004 /* Sources/SafeCracker/Audio/HapticEngine.swift */; };
+		B00000050000000000000005 /* Sources/SafeCracker/Audio/SoundEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000050000000000000005 /* Sources/SafeCracker/Audio/SoundEngine.swift */; };
+		B00000060000000000000006 /* Sources/SafeCracker/Scene3D/LowPolyGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000060000000000000006 /* Sources/SafeCracker/Scene3D/LowPolyGeometry.swift */; };
+		B00000070000000000000007 /* Sources/SafeCracker/Scene3D/VaultSceneController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000070000000000000007 /* Sources/SafeCracker/Scene3D/VaultSceneController.swift */; };
+		B00000080000000000000008 /* Sources/SafeCracker/Engine/SafeGameEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000080000000000000008 /* Sources/SafeCracker/Engine/SafeGameEngine.swift */; };
+		B00000090000000000000009 /* Sources/SafeCracker/Views/LowPolyComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000090000000000000009 /* Sources/SafeCracker/Views/LowPolyComponents.swift */; };
+		B000000A000000000000000A /* Sources/SafeCracker/Views/MenuAndOverlays.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000000A000000000000000A /* Sources/SafeCracker/Views/MenuAndOverlays.swift */; };
+		B000000B000000000000000B /* iOS/SafeCrackerIOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000000B000000000000000B /* iOS/SafeCrackerIOSApp.swift */; };
+		B000000C000000000000000C /* iOS/VaultInteractiveView_iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000000C000000000000000C /* iOS/VaultInteractiveView_iOS.swift */; };
+		B000000D000000000000000D /* iOS/ContentView_iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000000D000000000000000D /* iOS/ContentView_iOS.swift */; };
+		B000000E000000000000000E /* iOS/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F000000E000000000000000E /* iOS/Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		F00000000000000000000000 /* SafeCracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SafeCracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F00000010000000000000001 /* Sources/SafeCracker/Models/PlatformCompat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Models/PlatformCompat.swift; sourceTree = "<group>"; };
+		F00000020000000000000002 /* Sources/SafeCracker/Models/GameTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Models/GameTypes.swift; sourceTree = "<group>"; };
+		F00000030000000000000003 /* Sources/SafeCracker/Models/Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Models/Localization.swift; sourceTree = "<group>"; };
+		F00000040000000000000004 /* Sources/SafeCracker/Audio/HapticEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Audio/HapticEngine.swift; sourceTree = "<group>"; };
+		F00000050000000000000005 /* Sources/SafeCracker/Audio/SoundEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Audio/SoundEngine.swift; sourceTree = "<group>"; };
+		F00000060000000000000006 /* Sources/SafeCracker/Scene3D/LowPolyGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Scene3D/LowPolyGeometry.swift; sourceTree = "<group>"; };
+		F00000070000000000000007 /* Sources/SafeCracker/Scene3D/VaultSceneController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Scene3D/VaultSceneController.swift; sourceTree = "<group>"; };
+		F00000080000000000000008 /* Sources/SafeCracker/Engine/SafeGameEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Engine/SafeGameEngine.swift; sourceTree = "<group>"; };
+		F00000090000000000000009 /* Sources/SafeCracker/Views/LowPolyComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Views/LowPolyComponents.swift; sourceTree = "<group>"; };
+		F000000A000000000000000A /* Sources/SafeCracker/Views/MenuAndOverlays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Views/MenuAndOverlays.swift; sourceTree = "<group>"; };
+		F000000B000000000000000B /* iOS/SafeCrackerIOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOS/SafeCrackerIOSApp.swift; sourceTree = "<group>"; };
+		F000000C000000000000000C /* iOS/VaultInteractiveView_iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOS/VaultInteractiveView_iOS.swift; sourceTree = "<group>"; };
+		F000000D000000000000000D /* iOS/ContentView_iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOS/ContentView_iOS.swift; sourceTree = "<group>"; };
+		F000000E000000000000000E /* iOS/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = iOS/Assets.xcassets; sourceTree = "<group>"; };
+		F000000F000000000000000F /* iOS/Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = iOS/Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A00000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G00000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				G00000020000000000000002 /* Shared Core */,
+				G00000030000000000000003 /* iOS */,
+				G00000040000000000000004 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		G00000020000000000000002 /* Shared Core */ = {
+			isa = PBXGroup;
+			children = (
+				F00000010000000000000001 /* Sources/SafeCracker/Models/PlatformCompat.swift */,
+				F00000020000000000000002 /* Sources/SafeCracker/Models/GameTypes.swift */,
+				F00000030000000000000003 /* Sources/SafeCracker/Models/Localization.swift */,
+				F00000040000000000000004 /* Sources/SafeCracker/Audio/HapticEngine.swift */,
+				F00000050000000000000005 /* Sources/SafeCracker/Audio/SoundEngine.swift */,
+				F00000060000000000000006 /* Sources/SafeCracker/Scene3D/LowPolyGeometry.swift */,
+				F00000070000000000000007 /* Sources/SafeCracker/Scene3D/VaultSceneController.swift */,
+				F00000080000000000000008 /* Sources/SafeCracker/Engine/SafeGameEngine.swift */,
+				F00000090000000000000009 /* Sources/SafeCracker/Views/LowPolyComponents.swift */,
+				F000000A000000000000000A /* Sources/SafeCracker/Views/MenuAndOverlays.swift */,
+			);
+			name = "Shared Core";
+			sourceTree = "<group>";
+		};
+		G00000030000000000000003 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				F000000B000000000000000B /* iOS/SafeCrackerIOSApp.swift */,
+				F000000C000000000000000C /* iOS/VaultInteractiveView_iOS.swift */,
+				F000000D000000000000000D /* iOS/ContentView_iOS.swift */,
+				F000000E000000000000000E /* iOS/Assets.xcassets */,
+				F000000F000000000000000F /* iOS/Info.plist */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		G00000040000000000000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F00000000000000000000000 /* SafeCracker.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		T00000010000000000000001 /* SafeCracker-iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C00000020000000000000002 /* Build configuration list for PBXNativeTarget "SafeCracker-iOS" */;
+			buildPhases = (
+				S00000010000000000000001 /* Sources */,
+				A00000010000000000000001 /* Frameworks */,
+				R00000010000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "SafeCracker-iOS";
+			productName = SafeCracker;
+			productReference = F00000000000000000000000 /* SafeCracker.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		P00000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = C00000010000000000000001 /* Build configuration list for PBXProject "SafeCracker" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = G00000010000000000000001;
+			productRefGroup = G00000040000000000000004 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				T00000010000000000000001 /* SafeCracker-iOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		R00000010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B000000E000000000000000E /* iOS/Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		S00000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00000010000000000000001 /* Sources/SafeCracker/Models/PlatformCompat.swift in Sources */,
+				B00000020000000000000002 /* Sources/SafeCracker/Models/GameTypes.swift in Sources */,
+				B00000030000000000000003 /* Sources/SafeCracker/Models/Localization.swift in Sources */,
+				B00000040000000000000004 /* Sources/SafeCracker/Audio/HapticEngine.swift in Sources */,
+				B00000050000000000000005 /* Sources/SafeCracker/Audio/SoundEngine.swift in Sources */,
+				B00000060000000000000006 /* Sources/SafeCracker/Scene3D/LowPolyGeometry.swift in Sources */,
+				B00000070000000000000007 /* Sources/SafeCracker/Scene3D/VaultSceneController.swift in Sources */,
+				B00000080000000000000008 /* Sources/SafeCracker/Engine/SafeGameEngine.swift in Sources */,
+				B00000090000000000000009 /* Sources/SafeCracker/Views/LowPolyComponents.swift in Sources */,
+				B000000A000000000000000A /* Sources/SafeCracker/Views/MenuAndOverlays.swift in Sources */,
+				B000000B000000000000000B /* iOS/SafeCrackerIOSApp.swift in Sources */,
+				B000000C000000000000000C /* iOS/VaultInteractiveView_iOS.swift in Sources */,
+				B000000D000000000000000D /* iOS/ContentView_iOS.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		D00000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D00000020000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		D00000030000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 6;
+				DEVELOPMENT_TEAM = 869U2LLR63;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = iOS/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.4.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.valentynholovin.safecracker.ios;
+				PRODUCT_NAME = SafeCracker;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		D00000040000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 6;
+				DEVELOPMENT_TEAM = 869U2LLR63;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = iOS/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.4.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.valentynholovin.safecracker.ios;
+				PRODUCT_NAME = SafeCracker;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C00000010000000000000001 /* Build configuration list for PBXProject "SafeCracker" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D00000010000000000000001 /* Debug */,
+				D00000020000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C00000020000000000000002 /* Build configuration list for PBXNativeTarget "SafeCracker-iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D00000030000000000000003 /* Debug */,
+				D00000040000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = P00000010000000000000001 /* Project object */;
+}

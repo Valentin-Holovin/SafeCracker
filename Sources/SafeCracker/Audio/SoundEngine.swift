@@ -25,9 +25,21 @@ final class SoundEngine {
 
     init() {
         format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
+        #if os(iOS)
+        configureIOSAudioSession()
+        #endif
         setupAudioGraph()
         synthesizeAllBuffers()
     }
+
+    #if os(iOS)
+    private func configureIOSAudioSession() {
+        // .ambient respects the iPhone silent switch and mixes smoothly with user's background music!
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+        try? session.setActive(true)
+    }
+    #endif
 
     private func setupAudioGraph() {
         // 4 round-robin player nodes are plenty for crisp overlapping mechanical clicks

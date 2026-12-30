@@ -1,4 +1,8 @@
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import Foundation
 import SceneKit
 
@@ -25,12 +29,12 @@ final class VaultSceneController {
         let dialSurfaceZ: CGFloat
         let dialScale: CGFloat
 
-        let bezelColor: NSColor
-        let bezelEmit: NSColor
-        let dialRingColor: NSColor
-        let hubOuterColor: NSColor
-        let hubRimColor: NSColor
-        let pointerColor: NSColor
+        let bezelColor: PlatformColor
+        let bezelEmit: PlatformColor
+        let dialRingColor: PlatformColor
+        let hubOuterColor: PlatformColor
+        let hubRimColor: PlatformColor
+        let pointerColor: PlatformColor
 
         let gameplayCameraPos: SCNVector3
         let openCameraPos: SCNVector3
@@ -89,7 +93,7 @@ final class VaultSceneController {
     }
 
     private func setupScene() {
-        scene.background.contents = NSColor.clear
+        scene.background.contents = PlatformColor.clear
         scene.lightingEnvironment.contents = LowPolyGeometry.makeStudioEnvironmentImage()
         scene.lightingEnvironment.intensity = 0.72
 
@@ -114,7 +118,11 @@ final class VaultSceneController {
 
     private func setupCamera() {
         let camera = SCNCamera()
+        #if os(iOS)
+        camera.fieldOfView = 40
+        #else
         camera.fieldOfView = 35
+        #endif
         camera.zNear = 0.5
         camera.zFar = 26.0
         cameraNode.camera = camera
@@ -127,7 +135,7 @@ final class VaultSceneController {
     private func setupLights() {
         let keyLight = SCNLight()
         keyLight.type = .directional
-        keyLight.color = NSColor(red: 0.94, green: 0.96, blue: 1.0, alpha: 1.0)
+        keyLight.color = PlatformColor(red: 0.94, green: 0.96, blue: 1.0, alpha: 1.0)
         keyLight.intensity = 500
         let keyNode = SCNNode()
         keyNode.light = keyLight
@@ -136,7 +144,7 @@ final class VaultSceneController {
 
         let rimLight = SCNLight()
         rimLight.type = .directional
-        rimLight.color = NSColor(red: 1.0, green: 0.80, blue: 0.48, alpha: 1.0)
+        rimLight.color = PlatformColor(red: 1.0, green: 0.80, blue: 0.48, alpha: 1.0)
         rimLight.intensity = 240
         let rimNode = SCNNode()
         rimNode.light = rimLight
@@ -145,7 +153,7 @@ final class VaultSceneController {
 
         let ambient = SCNLight()
         ambient.type = .ambient
-        ambient.color = NSColor(red: 0.27, green: 0.33, blue: 0.47, alpha: 1.0)
+        ambient.color = PlatformColor(red: 0.27, green: 0.33, blue: 0.47, alpha: 1.0)
         ambient.intensity = 150
         let ambientNode = SCNNode()
         ambientNode.light = ambient
@@ -155,7 +163,7 @@ final class VaultSceneController {
         // one unified shader permutation (eliminates 160ms first-open shader stall!).
         let innerLight = SCNLight()
         innerLight.type = .omni
-        innerLight.color = NSColor(red: 1.0, green: 0.74, blue: 0.34, alpha: 1.0)
+        innerLight.color = PlatformColor(red: 1.0, green: 0.74, blue: 0.34, alpha: 1.0)
         innerLight.intensity = 0
         innerLight.attenuationStartDistance = 0.32
         innerLight.attenuationEndDistance = 2.05
@@ -166,7 +174,7 @@ final class VaultSceneController {
 
         let fillLight = SCNLight()
         fillLight.type = .omni
-        fillLight.color = NSColor(red: 1.0, green: 0.76, blue: 0.44, alpha: 1.0)
+        fillLight.color = PlatformColor(red: 1.0, green: 0.76, blue: 0.44, alpha: 1.0)
         fillLight.intensity = 0
         fillLight.attenuationStartDistance = 0.30
         fillLight.attenuationEndDistance = 1.75
@@ -179,8 +187,8 @@ final class VaultSceneController {
     // MARK: - Interior Velvet Showcase & Optional Round Chamber Architecture
 
     private func buildInteriorShowcaseAndRoundChamber() {
-        let darkSteel = NSColor(red: 0.12, green: 0.14, blue: 0.20, alpha: 1.0)
-        let vaultBackColor = NSColor(red: 0.16, green: 0.12, blue: 0.14, alpha: 1.0)
+        let darkSteel = PlatformColor(red: 0.12, green: 0.14, blue: 0.20, alpha: 1.0)
+        let vaultBackColor = PlatformColor(red: 0.16, green: 0.12, blue: 0.14, alpha: 1.0)
 
         // Circular vault interior architecture (shown ONLY for Chapter 4: Round Bank Vault Door!)
         let chamberWall = SCNNode(
@@ -205,7 +213,7 @@ final class VaultSceneController {
                 depth: 0.08,
                 bevel: 0.02,
                 segments: 16,
-                color: NSColor(red: 0.88, green: 0.65, blue: 0.18, alpha: 1.0),
+                color: PlatformColor(red: 0.88, green: 0.65, blue: 0.18, alpha: 1.0),
                 metalness: 0.82,
                 roughness: 0.26
             )
@@ -218,7 +226,7 @@ final class VaultSceneController {
             height: 0.10,
             depth: 0.96,
             taper: 0.82,
-            color: NSColor(red: 0.42, green: 0.34, blue: 0.18, alpha: 1.0)
+            color: PlatformColor(red: 0.42, green: 0.34, blue: 0.18, alpha: 1.0)
         )
         for i in 0..<6 {
             let angle = CGFloat(i) / 6.0 * .pi * 2 + .pi / 6.0
@@ -243,7 +251,7 @@ final class VaultSceneController {
                 depth: 0.12,
                 bevel: 0.04,
                 segments: 8,
-                color: NSColor(red: 0.72, green: 0.54, blue: 0.18, alpha: 1.0),
+                color: PlatformColor(red: 0.72, green: 0.54, blue: 0.18, alpha: 1.0),
                 metalness: 0.80,
                 roughness: 0.26
             )
@@ -258,10 +266,10 @@ final class VaultSceneController {
             rz: 0.16,
             rings: 4,
             sectors: 8,
-            color: NSColor(red: 1.0, green: 0.92, blue: 0.68, alpha: 1.0),
+            color: PlatformColor(red: 1.0, green: 0.92, blue: 0.68, alpha: 1.0),
             metalness: 0.0,
             roughness: 0.1,
-            emission: NSColor(red: 1.0, green: 0.80, blue: 0.32, alpha: 1.0)
+            emission: PlatformColor(red: 1.0, green: 0.80, blue: 0.32, alpha: 1.0)
         )
         lampBulbNode.position = SCNVector3(0, 1.08, -0.62)
         interiorShowcaseNode.addChildNode(lampBulbNode)
@@ -272,7 +280,7 @@ final class VaultSceneController {
                 height: 0.16,
                 depth: 1.10,
                 taper: 0.92,
-                color: NSColor(red: 0.82, green: 0.60, blue: 0.16, alpha: 1.0)
+                color: PlatformColor(red: 0.82, green: 0.60, blue: 0.16, alpha: 1.0)
             )
         )
         goldBase.position = SCNVector3(0, -0.82, -0.64)
@@ -284,7 +292,7 @@ final class VaultSceneController {
                 height: 0.14,
                 depth: 0.98,
                 taper: 0.90,
-                color: NSColor(red: 0.44, green: 0.09, blue: 0.18, alpha: 1.0)
+                color: PlatformColor(red: 0.44, green: 0.09, blue: 0.18, alpha: 1.0)
             )
         )
         velvetCushion.position = SCNVector3(0, -0.68, -0.64)
@@ -296,7 +304,7 @@ final class VaultSceneController {
                 height: 0.025,
                 depth: 0.90,
                 taper: 0.96,
-                color: NSColor(red: 0.96, green: 0.74, blue: 0.22, alpha: 1.0)
+                color: PlatformColor(red: 0.96, green: 0.74, blue: 0.22, alpha: 1.0)
             )
         )
         cushionPiping.position = SCNVector3(0, -0.605, -0.64)
@@ -314,8 +322,8 @@ final class VaultSceneController {
     // MARK: - Shared Hinged Door Pivot & Centered 00–99 Dial Assembly
 
     private func buildSharedDoorAndDialCore() {
-        let darkHub = NSColor(red: 0.11, green: 0.13, blue: 0.18, alpha: 1.0)
-        let accentGold = NSColor(red: 0.96, green: 0.74, blue: 0.26, alpha: 1.0)
+        let darkHub = PlatformColor(red: 0.11, green: 0.13, blue: 0.18, alpha: 1.0)
+        let accentGold = PlatformColor(red: 0.96, green: 0.74, blue: 0.26, alpha: 1.0)
 
         doorPivotNode.addChildNode(doorCenterNode)
         doorCenterNode.addChildNode(doorDecorContainerNode)
@@ -331,7 +339,7 @@ final class VaultSceneController {
             color: accentGold,
             metalness: 0.76,
             roughness: 0.22,
-            emission: NSColor(red: 0.34, green: 0.24, blue: 0.04, alpha: 1.0)
+            emission: PlatformColor(red: 0.34, green: 0.24, blue: 0.04, alpha: 1.0)
         )
         glowRingNode.position = SCNVector3(0, 0, 0.04)
         dialHolderNode.addChildNode(glowRingNode)
@@ -351,7 +359,7 @@ final class VaultSceneController {
             depth: 0.16,
             bevel: 0.045,
             segments: 20,
-            color: NSColor(red: 0.26, green: 0.31, blue: 0.40, alpha: 1.0),
+            color: PlatformColor(red: 0.26, green: 0.31, blue: 0.40, alpha: 1.0),
             metalness: 0.74,
             roughness: 0.26
         )
@@ -382,7 +390,7 @@ final class VaultSceneController {
             depth: 0.16,
             bevel: 0.055,
             segments: 8,
-            color: NSColor(red: 0.26, green: 0.31, blue: 0.40, alpha: 1.0),
+            color: PlatformColor(red: 0.26, green: 0.31, blue: 0.40, alpha: 1.0),
             metalness: 0.76,
             roughness: 0.24
         )
@@ -477,11 +485,11 @@ final class VaultSceneController {
 
     /// 1. Levels 1–10: Compact Horizontal Mini Safe (home/hotel rectangular safe with lever handle & 2 hinges)
     private func buildRig1_MiniSafe() -> ChapterVaultRig {
-        let slateBlue = NSColor(red: 0.25, green: 0.29, blue: 0.36, alpha: 1.0)
-        let doorBlue  = NSColor(red: 0.29, green: 0.34, blue: 0.42, alpha: 1.0)
-        let innerPlum = NSColor(red: 0.16, green: 0.13, blue: 0.15, alpha: 1.0)
-        let chrome    = NSColor(red: 0.80, green: 0.84, blue: 0.90, alpha: 1.0)
-        let goldTrim  = NSColor(red: 0.96, green: 0.74, blue: 0.26, alpha: 1.0)
+        let slateBlue = PlatformColor(red: 0.25, green: 0.29, blue: 0.36, alpha: 1.0)
+        let doorBlue  = PlatformColor(red: 0.29, green: 0.34, blue: 0.42, alpha: 1.0)
+        let innerPlum = PlatformColor(red: 0.16, green: 0.13, blue: 0.15, alpha: 1.0)
+        let chrome    = PlatformColor(red: 0.80, green: 0.84, blue: 0.90, alpha: 1.0)
+        let goldTrim  = PlatformColor(red: 0.96, green: 0.74, blue: 0.26, alpha: 1.0)
 
         let w: CGFloat = 3.36
         let h: CGFloat = 2.34
@@ -492,7 +500,7 @@ final class VaultSceneController {
         LowPolyGeometry.addExternalHinges(to: body, sideX: -w * 0.5 + 0.02, topY: 0.58, bottomY: -0.58, zPos: 0.08, armDir: 1.0, bodyColor: slateBlue, pinColor: chrome)
 
         // Compact rubber feet under mini-safe
-        let footGeo = LowPolyGeometry.beveledBox(width: 0.34, height: 0.10, depth: 0.34, chamfer: 0.02, color: NSColor(red: 0.08, green: 0.09, blue: 0.12, alpha: 1.0), metalness: 0.1, roughness: 0.85)
+        let footGeo = LowPolyGeometry.beveledBox(width: 0.34, height: 0.10, depth: 0.34, chamfer: 0.02, color: PlatformColor(red: 0.08, green: 0.09, blue: 0.12, alpha: 1.0), metalness: 0.1, roughness: 0.85)
         for sx: CGFloat in [-1, 1] {
             for sz: CGFloat in [-0.28, -d + 0.28] {
                 let foot = SCNNode(geometry: footGeo)
@@ -544,11 +552,11 @@ final class VaultSceneController {
             dialSurfaceZ: 0.09,
             dialScale: 0.74,
             bezelColor: chrome,
-            bezelEmit: NSColor(red: 0.16, green: 0.18, blue: 0.22, alpha: 1.0),
+            bezelEmit: PlatformColor(red: 0.16, green: 0.18, blue: 0.22, alpha: 1.0),
             dialRingColor: slateBlue,
             hubOuterColor: slateBlue,
             hubRimColor: goldTrim,
-            pointerColor: NSColor(red: 0.96, green: 0.26, blue: 0.24, alpha: 1.0),
+            pointerColor: PlatformColor(red: 0.96, green: 0.26, blue: 0.24, alpha: 1.0),
             gameplayCameraPos: SCNVector3(0, 0.0, 4.95),
             openCameraPos: SCNVector3(-0.52, 0.00, 6.20),
             interiorScale: 0.78,
@@ -558,11 +566,11 @@ final class VaultSceneController {
 
     /// 2. Levels 11–20: Medium Brushed-Steel Office Cube Safe (thick armored walls + 3-spoke chrome wheel)
     private func buildRig2_OfficeCube() -> ChapterVaultRig {
-        let steelLight = NSColor(red: 0.44, green: 0.48, blue: 0.55, alpha: 1.0)
-        let doorSteel  = NSColor(red: 0.52, green: 0.56, blue: 0.64, alpha: 1.0)
-        let chrome     = NSColor(red: 0.84, green: 0.88, blue: 0.94, alpha: 1.0)
-        let darkSteel  = NSColor(red: 0.20, green: 0.23, blue: 0.28, alpha: 1.0)
-        let innerPlum  = NSColor(red: 0.16, green: 0.13, blue: 0.15, alpha: 1.0)
+        let steelLight = PlatformColor(red: 0.44, green: 0.48, blue: 0.55, alpha: 1.0)
+        let doorSteel  = PlatformColor(red: 0.52, green: 0.56, blue: 0.64, alpha: 1.0)
+        let chrome     = PlatformColor(red: 0.84, green: 0.88, blue: 0.94, alpha: 1.0)
+        let darkSteel  = PlatformColor(red: 0.20, green: 0.23, blue: 0.28, alpha: 1.0)
+        let innerPlum  = PlatformColor(red: 0.16, green: 0.13, blue: 0.15, alpha: 1.0)
 
         let w: CGFloat = 3.12
         let h: CGFloat = 3.06
@@ -610,11 +618,11 @@ final class VaultSceneController {
             dialSurfaceZ: 0.12,
             dialScale: 0.80,
             bezelColor: chrome,
-            bezelEmit: NSColor(red: 0.14, green: 0.18, blue: 0.24, alpha: 1.0),
+            bezelEmit: PlatformColor(red: 0.14, green: 0.18, blue: 0.24, alpha: 1.0),
             dialRingColor: darkSteel,
             hubOuterColor: darkSteel,
             hubRimColor: chrome,
-            pointerColor: NSColor(red: 0.96, green: 0.26, blue: 0.24, alpha: 1.0),
+            pointerColor: PlatformColor(red: 0.96, green: 0.26, blue: 0.24, alpha: 1.0),
             gameplayCameraPos: SCNVector3(0, 0.0, 5.38),
             openCameraPos: SCNVector3(-0.56, 0.02, 6.85),
             interiorScale: 0.96,
@@ -624,14 +632,14 @@ final class VaultSceneController {
 
     /// 3. Levels 21–30: Tall Matte-Black Fireproof Safe Tower (red fire shield + 3-spoke wheel + cyan tech bar)
     private func buildRig3_TallFireproofSafe() -> ChapterVaultRig {
-        let matteBlack   = NSColor(red: 0.11, green: 0.12, blue: 0.15, alpha: 1.0)
-        let doorCharcoal = NSColor(red: 0.15, green: 0.16, blue: 0.20, alpha: 1.0)
-        let gunmetal     = NSColor(red: 0.30, green: 0.34, blue: 0.42, alpha: 1.0)
-        let neonCyan     = NSColor(red: 0.16, green: 0.95, blue: 0.82, alpha: 1.0)
-        let neonEmit     = NSColor(red: 0.04, green: 0.44, blue: 0.38, alpha: 1.0)
-        let fireRed      = NSColor(red: 0.94, green: 0.22, blue: 0.20, alpha: 1.0)
-        let chrome       = NSColor(red: 0.80, green: 0.84, blue: 0.92, alpha: 1.0)
-        let innerPlum    = NSColor(red: 0.14, green: 0.11, blue: 0.14, alpha: 1.0)
+        let matteBlack   = PlatformColor(red: 0.11, green: 0.12, blue: 0.15, alpha: 1.0)
+        let doorCharcoal = PlatformColor(red: 0.15, green: 0.16, blue: 0.20, alpha: 1.0)
+        let gunmetal     = PlatformColor(red: 0.30, green: 0.34, blue: 0.42, alpha: 1.0)
+        let neonCyan     = PlatformColor(red: 0.16, green: 0.95, blue: 0.82, alpha: 1.0)
+        let neonEmit     = PlatformColor(red: 0.04, green: 0.44, blue: 0.38, alpha: 1.0)
+        let fireRed      = PlatformColor(red: 0.94, green: 0.22, blue: 0.20, alpha: 1.0)
+        let chrome       = PlatformColor(red: 0.80, green: 0.84, blue: 0.92, alpha: 1.0)
+        let innerPlum    = PlatformColor(red: 0.14, green: 0.11, blue: 0.14, alpha: 1.0)
 
         let w: CGFloat = 2.74
         let h: CGFloat = 3.62
@@ -656,7 +664,7 @@ final class VaultSceneController {
         door.addChildNode(doorSlab)
 
         // Red Fireproof Shield Emblem top-left
-        let shield = SCNNode(geometry: LowPolyGeometry.facetedDiamond(radius: 0.20, topHeight: 0.08, bottomHeight: 0.18, segments: 6, color: fireRed, emission: NSColor(red: 0.28, green: 0.03, blue: 0.03, alpha: 1.0)))
+        let shield = SCNNode(geometry: LowPolyGeometry.facetedDiamond(radius: 0.20, topHeight: 0.08, bottomHeight: 0.18, segments: 6, color: fireRed, emission: PlatformColor(red: 0.28, green: 0.03, blue: 0.03, alpha: 1.0)))
         shield.eulerAngles = SCNVector3(CGFloat.pi / 2, 0, 0)
         shield.position = SCNVector3(-0.76, 1.32, 0.14)
         door.addChildNode(shield)
@@ -714,11 +722,11 @@ final class VaultSceneController {
 
     /// 4. Levels 31–40: Massive Round Bank Vault Door (16-sided steel & gold bulkhead + crane hinge + 8 radial bolts)
     private func buildRig4_RoundBankVault() -> ChapterVaultRig {
-        let gunmetal     = NSColor(red: 0.22, green: 0.26, blue: 0.34, alpha: 1.0)
-        let royalGold    = NSColor(red: 0.82, green: 0.61, blue: 0.18, alpha: 1.0)
-        let brightGold   = NSColor(red: 1.0, green: 0.82, blue: 0.30, alpha: 1.0)
-        let burgundyDoor = NSColor(red: 0.34, green: 0.10, blue: 0.16, alpha: 1.0)
-        let chromeSteel  = NSColor(red: 0.72, green: 0.78, blue: 0.88, alpha: 1.0)
+        let gunmetal     = PlatformColor(red: 0.22, green: 0.26, blue: 0.34, alpha: 1.0)
+        let royalGold    = PlatformColor(red: 0.82, green: 0.61, blue: 0.18, alpha: 1.0)
+        let brightGold   = PlatformColor(red: 1.0, green: 0.82, blue: 0.30, alpha: 1.0)
+        let burgundyDoor = PlatformColor(red: 0.34, green: 0.10, blue: 0.16, alpha: 1.0)
+        let chromeSteel  = PlatformColor(red: 0.72, green: 0.78, blue: 0.88, alpha: 1.0)
 
         let body = SCNNode()
         let outerRing = SCNNode(geometry: LowPolyGeometry.facetedRing(innerRadius: 1.42, outerRadius: 2.00, depth: 0.72, bevel: 0.15, segments: 16, color: gunmetal, metalness: 0.74, roughness: 0.26))
@@ -791,11 +799,11 @@ final class VaultSceneController {
             dialSurfaceZ: 0.16,
             dialScale: 0.96,
             bezelColor: brightGold,
-            bezelEmit: NSColor(red: 0.38, green: 0.26, blue: 0.04, alpha: 1.0),
+            bezelEmit: PlatformColor(red: 0.38, green: 0.26, blue: 0.04, alpha: 1.0),
             dialRingColor: royalGold,
             hubOuterColor: royalGold,
             hubRimColor: brightGold,
-            pointerColor: NSColor(red: 0.96, green: 0.26, blue: 0.24, alpha: 1.0),
+            pointerColor: PlatformColor(red: 0.96, green: 0.26, blue: 0.24, alpha: 1.0),
             gameplayCameraPos: SCNVector3(0, 0.0, 6.65),
             openCameraPos: SCNVector3(-0.62, 0.06, 7.85),
             interiorScale: 1.00,
@@ -805,13 +813,13 @@ final class VaultSceneController {
 
     /// 5. Levels 41–50: Monumental Fort Knox Citadel (emerald-obsidian monolith + 4 golden columns & emerald locks!)
     private func buildRig5_FortKnoxCitadel() -> ChapterVaultRig {
-        let obsidianEmerald = NSColor(red: 0.07, green: 0.17, blue: 0.13, alpha: 1.0)
-        let richEmerald     = NSColor(red: 0.10, green: 0.24, blue: 0.18, alpha: 1.0)
-        let gold24k         = NSColor(red: 0.98, green: 0.78, blue: 0.22, alpha: 1.0)
-        let brightGold      = NSColor(red: 1.0, green: 0.88, blue: 0.42, alpha: 1.0)
-        let neonEmerald     = NSColor(red: 0.18, green: 0.98, blue: 0.60, alpha: 1.0)
-        let emeraldEmit     = NSColor(red: 0.05, green: 0.50, blue: 0.28, alpha: 1.0)
-        let innerPlum       = NSColor(red: 0.14, green: 0.12, blue: 0.12, alpha: 1.0)
+        let obsidianEmerald = PlatformColor(red: 0.07, green: 0.17, blue: 0.13, alpha: 1.0)
+        let richEmerald     = PlatformColor(red: 0.10, green: 0.24, blue: 0.18, alpha: 1.0)
+        let gold24k         = PlatformColor(red: 0.98, green: 0.78, blue: 0.22, alpha: 1.0)
+        let brightGold      = PlatformColor(red: 1.0, green: 0.88, blue: 0.42, alpha: 1.0)
+        let neonEmerald     = PlatformColor(red: 0.18, green: 0.98, blue: 0.60, alpha: 1.0)
+        let emeraldEmit     = PlatformColor(red: 0.05, green: 0.50, blue: 0.28, alpha: 1.0)
+        let innerPlum       = PlatformColor(red: 0.14, green: 0.12, blue: 0.12, alpha: 1.0)
 
         let w: CGFloat = 3.86
         let h: CGFloat = 3.86
@@ -984,7 +992,7 @@ final class VaultSceneController {
         let radians = CGFloat(-degrees * .pi / 180.0)
         SCNTransaction.begin()
         SCNTransaction.disableActions = true
-        dialAssemblyNode.eulerAngles.z = radians
+        dialAssemblyNode.eulerAngles.z = SCNReal(radians)
         SCNTransaction.commit()
     }
 
@@ -994,7 +1002,7 @@ final class VaultSceneController {
         let scale = 1.0 - CGFloat(clamped) * 0.05
         SCNTransaction.begin()
         SCNTransaction.disableActions = true
-        centerHubNode.position.z = zOffset
+        centerHubNode.position.z = SCNReal(zOffset)
         centerHubNode.scale = SCNVector3(scale, scale, 1.0)
         SCNTransaction.commit()
     }
@@ -1004,7 +1012,7 @@ final class VaultSceneController {
         lootInspectYaw += delta
         SCNTransaction.begin()
         SCNTransaction.disableActions = true
-        lootTurntableNode.eulerAngles.y = lootInspectYaw
+        lootTurntableNode.eulerAngles.y = SCNReal(lootInspectYaw)
         SCNTransaction.commit()
     }
 
@@ -1131,12 +1139,12 @@ final class VaultSceneController {
     func updateBezelFeedback(_ flash: FeedbackFlash) {
         guard let mat = glowRingNode.geometry?.firstMaterial else { return }
         let rig = cachedRig(for: currentChapter)
-        let emission: NSColor
+        let emission: PlatformColor
         switch flash {
         case .lockSuccess:
-            emission = NSColor(red: 0.12, green: 0.95, blue: 0.52, alpha: 1.0)
+            emission = PlatformColor(red: 0.12, green: 0.95, blue: 0.52, alpha: 1.0)
         case .wrongAttempt:
-            emission = NSColor(red: 1.0, green: 0.16, blue: 0.18, alpha: 1.0)
+            emission = PlatformColor(red: 1.0, green: 0.16, blue: 0.18, alpha: 1.0)
         case .none:
             emission = rig.bezelEmit
         }
@@ -1196,7 +1204,7 @@ final class VaultSceneController {
 
         if !animated {
             setInteriorActive(open)
-            doorPivotNode.eulerAngles.y = open ? -1.78 : 0.0
+            doorPivotNode.eulerAngles.y = open ? SCNReal(-1.78) : 0.0
             cameraNode.position = open ? rig.openCameraPos : closedCam
             interiorLightNode.light?.intensity = open ? 98 : 0
             interiorFillLightNode.light?.intensity = open ? 38 : 0
@@ -1216,7 +1224,7 @@ final class VaultSceneController {
                 SCNTransaction.begin()
                 SCNTransaction.animationDuration = 0.85
                 SCNTransaction.animationTimingFunction = CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0)
-                self.doorPivotNode.eulerAngles.y = -1.78
+                self.doorPivotNode.eulerAngles.y = SCNReal(-1.78)
                 self.cameraNode.position = activeRig.openCameraPos
                 self.interiorLightNode.light?.intensity = 98
                 self.interiorFillLightNode.light?.intensity = 38
@@ -1260,7 +1268,7 @@ final class VaultSceneController {
         } else {
             let xPos = retracted ? rig.boltRetractedX : rig.boltClosedX
             for bolt in rig.bolts {
-                bolt.position.x = xPos
+                bolt.position.x = SCNReal(xPos)
             }
         }
         SCNTransaction.commit()

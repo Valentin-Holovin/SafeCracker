@@ -388,9 +388,9 @@ struct FacetedIconButton: View {
                 )
         }
         .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
+        .macHover { isHovered = $0 }
         .animation(.easeOut(duration: 0.12), value: isHovered)
-        .help(tooltip)
+        .platformTooltip(tooltip)
     }
 }
 
@@ -427,7 +427,7 @@ struct FacetedGoldButton: View {
                 .scaleEffect(isHovered ? 1.03 : 1.0)
         }
         .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
+        .macHover { isHovered = $0 }
         .animation(.easeOut(duration: 0.14), value: isHovered)
     }
 }
@@ -573,7 +573,7 @@ struct LootCollectionBadgeRow: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .help(isFound ? l10n.lootTitle(item) : l10n.lockedTreasureTitle)
+                .platformTooltip(isFound ? l10n.lootTitle(item) : l10n.lockedTreasureTitle)
             }
 
             Text("\(foundCount)/\(items.count) \(isRareGroup ? l10n.rareBadge : l10n.treasuresWord)")

@@ -1010,4 +1010,57 @@ struct L10n {
         case .zh: return "开始破解"
         }
     }
+
+    // MARK: - iOS Mobile Controls & Guide
+    var lockPinButton: String {
+        switch lang {
+        case .en: return "LOCK PIN"
+        case .ru: return "ЗАФИКСИРОВАТЬ"
+        case .uk: return "ЗАФІКСУВАТИ"
+        case .es: return "FIJAR NÚMERO"
+        case .de: return "EINRASTEN"
+        case .fr: return "VERROUILLER"
+        case .ja: return "ロックする"
+        case .zh: return "锁定数字"
+        }
+    }
+
+    var iosGuideSubtitle: String {
+        switch lang {
+        case .en: return "No visual hints — trust your iPhone Taptic Engine"
+        case .ru: return "Никаких визуальных подсказок — только вибрация iPhone"
+        case .uk: return "Жодних візуальних підказок — лише вібрація iPhone"
+        case .es: return "Sin pistas visuales — confía en la vibración del iPhone"
+        case .de: return "Keine visuellen Hinweise — vertraue der iPhone-Haptik"
+        case .fr: return "Aucun indice visuel — fiez-vous aux vibrations de l'iPhone"
+        case .ja: return "視覚ヒントなし — iPhoneの振動だけを頼りに"
+        case .zh: return "无视觉提示 — 全靠 iPhone 震动寻找密码"
+        }
+    }
+
+    var iosGuideStep1Detail: String {
+        switch lang {
+        case .en: return "Drag in a circle on the 3D dial in the shown direction (↻ → ↺). Use ◀ ▶ buttons for ±1 precision."
+        case .ru: return "Крути 3D-диск пальцем по кругу в указанную сторону (↻ → ↺). Кнопки ◀ ▶ сдвигают на ±1."
+        case .uk: return "Крути 3D-диск пальцем по колу у вказаний бік (↻ → ↺). Кнопки ◀ ▶ зсувають на ±1."
+        case .es: return "Gira el dial 3D con un dedo en la dirección indicada (↻ → ↺). Botones ◀ ▶ ajustan ±1."
+        case .de: return "Drehe das 3D-Rad mit einem Finger in die angezeigte Richtung. ◀ ▶ für ±1 Feineinstellung."
+        case .fr: return "Tournez le cadran 3D au doigt dans le sens indiqué (↻ → ↺). Boutons ◀ ▶ pour ±1."
+        case .ja: return "3Dダイヤルを指で円を描くように回します。◀ ▶ ボタンで1目盛りずつ微調整できます。"
+        case .zh: return "用手指在 3D 转盘上按指示方向画圈旋转，点击 ◀ ▶ 按钮可微调 1 格。"
+        }
+    }
+
+    var iosGuideStep3Detail: String {
+        switch lang {
+        case .en: return "When you feel the strong continuous vibration, tap LOCK PIN (or tap the center hub) to lock it in."
+        case .ru: return "Поймал сильную непрерывную вибрацию — нажми ЗАФИКСИРОВАТЬ или тапни по центру диска."
+        case .uk: return "Спіймав сильну безперервну вібрацію — натисни ЗАФІКСУВАТИ або тапни по центру диска."
+        case .es: return "Cuando sientas la vibración continua fuerte, pulsa FIJAR NÚMERO o toca el centro del dial."
+        case .de: return "Bei starker Dauer-Vibration tippe auf EINRASTEN oder direkt in die Mitte des Rads."
+        case .fr: return "Dès la forte vibration continue, touchez VERROUILLER ou tapez au centre du cadran."
+        case .ja: return "強い連続振動を感じたら「ロックする」か中央をタップして確定します。"
+        case .zh: return "感受到强烈持续震动时，点击「锁定数字」或轻点转盘中心即可锁定。"
+        }
+    }
 }

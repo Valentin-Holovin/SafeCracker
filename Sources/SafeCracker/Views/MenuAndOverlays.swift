@@ -80,7 +80,7 @@ struct FacetedHeroPlayButton: View {
             .scaleEffect(isHovered ? 1.018 : 1.0)
         }
         .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
+        .macHover { isHovered = $0 }
         .animation(.easeOut(duration: 0.14), value: isHovered)
     }
 }
@@ -145,7 +145,7 @@ struct MenuSecondaryButton: View {
             .scaleEffect(isHovered ? 1.015 : 1.0)
         }
         .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
+        .macHover { isHovered = $0 }
         .animation(.easeOut(duration: 0.13), value: isHovered)
     }
 }
@@ -257,10 +257,12 @@ struct SettingsOverlayView: View {
                             }
                         )
                     )
+                    #if os(macOS)
                     settingsToggleRow(
                         label: l.keepOnTopLabel,
                         isOn: $engine.isPinnedOnTop
                     )
+                    #endif
                 }
 
                 FacetedGoldButton(
@@ -272,7 +274,7 @@ struct SettingsOverlayView: View {
                 .padding(.top, 2)
             }
             .padding(20)
-            .frame(width: 348)
+            .frame(maxWidth: 348)
             .background(
                 CutCornerShape(cut: 16)
                     .fill(
@@ -291,6 +293,7 @@ struct SettingsOverlayView: View {
                     .strokeBorder(Color(red: 0.98, green: 0.76, blue: 0.28).opacity(0.62), lineWidth: 1.5)
             )
             .shadow(color: Color.black.opacity(0.72), radius: 30, y: 12)
+            .padding(.horizontal, 16)
         }
     }
 
@@ -330,19 +333,35 @@ struct HowToPlayOverlayView: View {
                         .foregroundStyle(Color(red: 0.99, green: 0.82, blue: 0.34))
                         .multilineTextAlignment(.center)
 
+                    #if os(iOS)
+                    Text(l10n.iosGuideSubtitle)
+                        .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                        .foregroundStyle(Color.white.opacity(0.62))
+                        .multilineTextAlignment(.center)
+                    #else
                     Text(l10n.guideSubtitle)
                         .font(.system(size: 11.5, weight: .medium, design: .rounded))
                         .foregroundStyle(Color.white.opacity(0.62))
                         .multilineTextAlignment(.center)
+                    #endif
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
+                    #if os(iOS)
+                    guideRow(
+                        icon: "arrow.triangle.2.circlepath",
+                        tint: Color(red: 0.45, green: 0.78, blue: 1.0),
+                        title: l10n.guideStep1Title,
+                        detail: l10n.iosGuideStep1Detail
+                    )
+                    #else
                     guideRow(
                         icon: "arrow.triangle.2.circlepath",
                         tint: Color(red: 0.45, green: 0.78, blue: 1.0),
                         title: l10n.guideStep1Title,
                         detail: l10n.guideStep1Detail
                     )
+                    #endif
 
                     guideRow(
                         icon: "waveform.path.ecg",
@@ -351,12 +370,21 @@ struct HowToPlayOverlayView: View {
                         detail: l10n.guideStep2Detail
                     )
 
+                    #if os(iOS)
+                    guideRow(
+                        icon: "hand.tap.fill",
+                        tint: Color(red: 0.18, green: 0.94, blue: 0.62),
+                        title: l10n.guideStep3Title,
+                        detail: l10n.iosGuideStep3Detail
+                    )
+                    #else
                     guideRow(
                         icon: "hand.tap.fill",
                         tint: Color(red: 0.18, green: 0.94, blue: 0.62),
                         title: l10n.guideStep3Title,
                         detail: l10n.guideStep3Detail
                     )
+                    #endif
                 }
                 .padding(.vertical, 4)
 
@@ -367,7 +395,7 @@ struct HowToPlayOverlayView: View {
                 )
             }
             .padding(22)
-            .frame(width: 374)
+            .frame(maxWidth: 364)
             .background(
                 CutCornerShape(cut: 16)
                     .fill(
@@ -386,6 +414,7 @@ struct HowToPlayOverlayView: View {
                     .strokeBorder(Color(red: 0.98, green: 0.76, blue: 0.28).opacity(0.55), lineWidth: 1.5)
             )
             .shadow(color: Color.black.opacity(0.65), radius: 28, y: 12)
+            .padding(.horizontal, 16)
         }
     }
 
@@ -503,8 +532,10 @@ struct LevelsBottomPanel: View {
 
                 Text(l.chapterName(chapter).uppercased())
                     .font(.system(size: 13.5, weight: .black, design: .rounded))
-                    .tracking(1.2)
+                    .tracking(1.1)
                     .foregroundStyle(Color.white.opacity(0.95))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.76)
 
                 Text(l.pinCountLabel(chapter.pinCount))
                     .font(.system(size: 10, weight: .heavy, design: .monospaced))
@@ -653,7 +684,7 @@ struct LevelsBottomPanel: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(!unlocked)
-                    .help(engine.levelBestTimes[lv].map { String(format: "%@: %.1fs", l.bestLabel, $0) } ?? "")
+                    .platformTooltip(engine.levelBestTimes[lv].map { String(format: "%@: %.1fs", l.bestLabel, $0) } ?? "")
                 }
             }
         }

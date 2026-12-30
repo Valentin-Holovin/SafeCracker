@@ -1,4 +1,9 @@
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
+import CoreText
 import Foundation
 import SceneKit
 
@@ -13,10 +18,10 @@ enum LowPolyGeometry {
 
     static func buildFlatMesh(
         triangles: [Triangle],
-        color: NSColor,
+        color: PlatformColor,
         metalness: CGFloat = 0.45,
         roughness: CGFloat = 0.38,
-        emission: NSColor? = nil
+        emission: PlatformColor? = nil
     ) -> SCNGeometry {
         var vertices: [SCNVector3] = []
         var normals: [SCNVector3] = []
@@ -89,10 +94,10 @@ enum LowPolyGeometry {
         depth: CGFloat,
         bevel: CGFloat = 0.08,
         segments: Int = 16,
-        color: NSColor,
+        color: PlatformColor,
         metalness: CGFloat = 0.55,
         roughness: CGFloat = 0.34,
-        emission: NSColor? = nil
+        emission: PlatformColor? = nil
     ) -> SCNGeometry {
         var tris: [Triangle] = []
         let halfD = depth * 0.5
@@ -137,10 +142,10 @@ enum LowPolyGeometry {
         depth: CGFloat,
         bevel: CGFloat = 0.08,
         segments: Int = 12,
-        color: NSColor,
+        color: PlatformColor,
         metalness: CGFloat = 0.55,
         roughness: CGFloat = 0.35,
-        emission: NSColor? = nil
+        emission: PlatformColor? = nil
     ) -> SCNGeometry {
         var tris: [Triangle] = []
         let halfD = depth * 0.5
@@ -183,7 +188,7 @@ enum LowPolyGeometry {
         radius: CGFloat,
         rings: Int = 3,
         sectors: Int = 12,
-        color: NSColor
+        color: PlatformColor
     ) -> SCNGeometry {
         var tris: [Triangle] = []
         // Deterministic pseudo-random Z relief so each facet has distinct angle
@@ -234,10 +239,10 @@ enum LowPolyGeometry {
         rz: CGFloat,
         rings: Int = 6,
         sectors: Int = 10,
-        color: NSColor,
+        color: PlatformColor,
         metalness: CGFloat = 0.45,
         roughness: CGFloat = 0.32,
-        emission: NSColor? = nil
+        emission: PlatformColor? = nil
     ) -> SCNGeometry {
         var tris: [Triangle] = []
         func pt(_ r: Int, _ s: Int) -> SCNVector3 {
@@ -275,7 +280,7 @@ enum LowPolyGeometry {
         height: CGFloat,
         depth: CGFloat,
         taper: CGFloat = 0.72,
-        color: NSColor
+        color: PlatformColor
     ) -> SCNGeometry {
         let bw = width * 0.5, bd = depth * 0.5
         let tw = bw * taper, td = bd * taper
@@ -311,8 +316,8 @@ enum LowPolyGeometry {
         topHeight: CGFloat,
         bottomHeight: CGFloat,
         segments: Int = 8,
-        color: NSColor,
-        emission: NSColor? = nil
+        color: PlatformColor,
+        emission: PlatformColor? = nil
     ) -> SCNGeometry {
         var tris: [Triangle] = []
         let tableR = radius * 0.58
@@ -360,13 +365,13 @@ enum LowPolyGeometry {
         addQuad(&tris, tip, backTip, backTopR, topR)
         addQuad(&tris, topR, backTopR, backTopL, topL)
 
-        let coralRed = NSColor(red: 0.96, green: 0.29, blue: 0.28, alpha: 1.0)
+        let coralRed = PlatformColor(red: 0.96, green: 0.29, blue: 0.28, alpha: 1.0)
         return buildFlatMesh(
             triangles: tris,
             color: coralRed,
             metalness: 0.35,
             roughness: 0.28,
-            emission: NSColor(red: 0.35, green: 0.06, blue: 0.05, alpha: 1.0)
+            emission: PlatformColor(red: 0.35, green: 0.06, blue: 0.05, alpha: 1.0)
         )
     }
 
@@ -389,13 +394,13 @@ enum LowPolyGeometry {
         tris.append(Triangle(a: bot, b: p2, c: p3))
         tris.append(Triangle(a: bot, b: p3, c: p0))
 
-        let gold = NSColor(red: 1.0, green: 0.87, blue: 0.42, alpha: 1.0)
+        let gold = PlatformColor(red: 1.0, green: 0.87, blue: 0.42, alpha: 1.0)
         return buildFlatMesh(
             triangles: tris,
             color: gold,
             metalness: 0.7,
             roughness: 0.15,
-            emission: NSColor(red: 0.85, green: 0.62, blue: 0.15, alpha: 1.0)
+            emission: PlatformColor(red: 0.85, green: 0.62, blue: 0.15, alpha: 1.0)
         )
     }
 
@@ -407,10 +412,10 @@ enum LowPolyGeometry {
         height: CGFloat,
         depth: CGFloat,
         chamfer: CGFloat = 0.04,
-        color: NSColor,
+        color: PlatformColor,
         metalness: CGFloat = 0.55,
         roughness: CGFloat = 0.36,
-        emission: NSColor? = nil
+        emission: PlatformColor? = nil
     ) -> SCNGeometry {
         let box = SCNBox(width: width, height: height, length: depth, chamferRadius: chamfer)
         box.chamferSegmentCount = 1
@@ -433,8 +438,8 @@ enum LowPolyGeometry {
         height: CGFloat,
         depth: CGFloat,
         wall: CGFloat,
-        outerColor: NSColor,
-        innerColor: NSColor,
+        outerColor: PlatformColor,
+        innerColor: PlatformColor,
         metalness: CGFloat = 0.52,
         roughness: CGFloat = 0.40
     ) -> SCNNode {
@@ -477,8 +482,8 @@ enum LowPolyGeometry {
         bottomY: CGFloat,
         zPos: CGFloat,
         armDir: CGFloat = 1.0,
-        bodyColor: NSColor,
-        pinColor: NSColor
+        bodyColor: PlatformColor,
+        pinColor: PlatformColor
     ) {
         let barrelGeo = facetedDisc(radius: 0.085, depth: 0.34, bevel: 0.02, segments: 8, color: bodyColor, metalness: 0.62, roughness: 0.34)
         let pinCapGeo = facetedDisc(radius: 0.062, depth: 0.40, bevel: 0.015, segments: 8, color: pinColor, metalness: 0.86, roughness: 0.20)
@@ -502,7 +507,7 @@ enum LowPolyGeometry {
     }
 
     /// Realistic 3-spoke safe wheel handle (shared spoke/tip geometries for minimal GPU draw cost).
-    static func makeThreeSpokeHandle(scale: CGFloat = 1.0, chromeColor: NSColor) -> SCNNode {
+    static func makeThreeSpokeHandle(scale: CGFloat = 1.0, chromeColor: PlatformColor) -> SCNNode {
         let handle = SCNNode()
         let baseDisc = SCNNode(geometry: facetedDisc(radius: 0.18 * scale, depth: 0.08 * scale, bevel: 0.02 * scale, segments: 10, color: chromeColor, metalness: 0.88, roughness: 0.18))
         handle.addChildNode(baseDisc)
@@ -532,9 +537,9 @@ enum LowPolyGeometry {
     /// Detailed bank gold ingot with chamfered body + recessed top tray + gleaming raised mint bar.
     static func makeDetailedGoldIngot(scale: CGFloat = 1.0) -> SCNNode {
         let ingot = SCNNode()
-        let richGold = NSColor(red: 0.99, green: 0.78, blue: 0.21, alpha: 1.0)
-        let brightGold = NSColor(red: 1.0, green: 0.87, blue: 0.36, alpha: 1.0)
-        let deepGold = NSColor(red: 0.84, green: 0.59, blue: 0.12, alpha: 1.0)
+        let richGold = PlatformColor(red: 0.99, green: 0.78, blue: 0.21, alpha: 1.0)
+        let brightGold = PlatformColor(red: 1.0, green: 0.87, blue: 0.36, alpha: 1.0)
+        let deepGold = PlatformColor(red: 0.84, green: 0.59, blue: 0.12, alpha: 1.0)
 
         let base = SCNNode(geometry: facetedIngot(width: 0.68 * scale, height: 0.175 * scale, depth: 0.34 * scale, taper: 0.72, color: richGold))
         ingot.addChildNode(base)
@@ -553,9 +558,9 @@ enum LowPolyGeometry {
     /// Detailed bank silver/platinum ingot with dark steel recess so facets read sharply under vault light.
     static func makeDetailedSilverIngot(scale: CGFloat = 1.0) -> SCNNode {
         let ingot = SCNNode()
-        let brightSilver = NSColor(red: 0.72, green: 0.78, blue: 0.88, alpha: 1.0)
-        let pureSilver = NSColor(red: 0.44, green: 0.50, blue: 0.62, alpha: 1.0)
-        let deepSteel = NSColor(red: 0.24, green: 0.29, blue: 0.38, alpha: 1.0)
+        let brightSilver = PlatformColor(red: 0.72, green: 0.78, blue: 0.88, alpha: 1.0)
+        let pureSilver = PlatformColor(red: 0.44, green: 0.50, blue: 0.62, alpha: 1.0)
+        let deepSteel = PlatformColor(red: 0.24, green: 0.29, blue: 0.38, alpha: 1.0)
 
         let base = SCNNode(geometry: facetedIngot(width: 0.68 * scale, height: 0.175 * scale, depth: 0.34 * scale, taper: 0.72, color: pureSilver))
         ingot.addChildNode(base)
@@ -574,9 +579,9 @@ enum LowPolyGeometry {
     /// Low-poly bank cash bundle wrapped in a crisp golden bank band.
     static func makeCashBundle(scale: CGFloat = 1.0) -> SCNNode {
         let bundle = SCNNode()
-        let billGreen = NSColor(red: 0.20, green: 0.64, blue: 0.36, alpha: 1.0)
-        let billEdge = NSColor(red: 0.76, green: 0.86, blue: 0.72, alpha: 1.0)
-        let bandGold = NSColor(red: 0.98, green: 0.77, blue: 0.22, alpha: 1.0)
+        let billGreen = PlatformColor(red: 0.20, green: 0.64, blue: 0.36, alpha: 1.0)
+        let billEdge = PlatformColor(red: 0.76, green: 0.86, blue: 0.72, alpha: 1.0)
+        let bandGold = PlatformColor(red: 0.98, green: 0.77, blue: 0.22, alpha: 1.0)
 
         // Inner bill edge block
         let core = SCNNode(geometry: facetedIngot(width: 0.56 * scale, height: 0.11 * scale, depth: 0.28 * scale, taper: 0.98, color: billEdge))
@@ -601,8 +606,8 @@ enum LowPolyGeometry {
     /// Clean flat-stacked low-poly faceted 24K gold coin stack.
     static func makeGoldCoinStack(count: Int, radius: CGFloat = 0.085, thickness: CGFloat = 0.034) -> SCNNode {
         let stack = SCNNode()
-        let coinGold = NSColor(red: 1.0, green: 0.83, blue: 0.28, alpha: 1.0)
-        let coinRim = NSColor(red: 0.88, green: 0.62, blue: 0.14, alpha: 1.0)
+        let coinGold = PlatformColor(red: 1.0, green: 0.83, blue: 0.28, alpha: 1.0)
+        let coinRim = PlatformColor(red: 0.88, green: 0.62, blue: 0.14, alpha: 1.0)
         let brightGeo = facetedDisc(
             radius: radius,
             depth: thickness,
@@ -635,7 +640,7 @@ enum LowPolyGeometry {
 
     /// Single leaning coin for organic treasure pile detail.
     static func makeLeaningCoin(radius: CGFloat = 0.082) -> SCNNode {
-        let coinGold = NSColor(red: 1.0, green: 0.84, blue: 0.30, alpha: 1.0)
+        let coinGold = PlatformColor(red: 1.0, green: 0.84, blue: 0.30, alpha: 1.0)
         let coin = SCNNode(
             geometry: facetedDisc(
                 radius: radius,
@@ -653,9 +658,9 @@ enum LowPolyGeometry {
     /// Tiny royal low-poly crown with ruby centerpiece.
     static func makeMiniCrown(scale: CGFloat = 1.0) -> SCNNode {
         let crown = SCNNode()
-        let gold = NSColor(red: 1.0, green: 0.82, blue: 0.24, alpha: 1.0)
-        let ruby = NSColor(red: 0.96, green: 0.18, blue: 0.28, alpha: 1.0)
-        let rubyEmit = NSColor(red: 0.35, green: 0.03, blue: 0.06, alpha: 1.0)
+        let gold = PlatformColor(red: 1.0, green: 0.82, blue: 0.24, alpha: 1.0)
+        let ruby = PlatformColor(red: 0.96, green: 0.18, blue: 0.28, alpha: 1.0)
+        let rubyEmit = PlatformColor(red: 0.35, green: 0.03, blue: 0.06, alpha: 1.0)
 
         let band = SCNNode(geometry: facetedRing(innerRadius: 0.095 * scale, outerRadius: 0.135 * scale, depth: 0.07 * scale, bevel: 0.014 * scale, segments: 8, color: gold, metalness: 0.90, roughness: 0.18))
         band.eulerAngles = SCNVector3(CGFloat.pi / 2, 0, 0)
@@ -813,14 +818,14 @@ enum LowPolyGeometry {
 
     private static func makeGemsAndKeyNode() -> SCNNode {
         let root = SCNNode()
-        let keyGold = NSColor(red: 1.0, green: 0.81, blue: 0.24, alpha: 1.0)
-        let keyDarkGold = NSColor(red: 0.86, green: 0.62, blue: 0.14, alpha: 1.0)
-        let rubyCol = NSColor(red: 0.96, green: 0.18, blue: 0.30, alpha: 1.0)
-        let rubyEmit = NSColor(red: 0.34, green: 0.03, blue: 0.08, alpha: 1.0)
-        let sapphireCol = NSColor(red: 0.18, green: 0.56, blue: 0.99, alpha: 1.0)
-        let sapphireEmit = NSColor(red: 0.04, green: 0.16, blue: 0.38, alpha: 1.0)
-        let amethystCol = NSColor(red: 0.74, green: 0.34, blue: 0.98, alpha: 1.0)
-        let amethystEmit = NSColor(red: 0.22, green: 0.06, blue: 0.34, alpha: 1.0)
+        let keyGold = PlatformColor(red: 1.0, green: 0.81, blue: 0.24, alpha: 1.0)
+        let keyDarkGold = PlatformColor(red: 0.86, green: 0.62, blue: 0.14, alpha: 1.0)
+        let rubyCol = PlatformColor(red: 0.96, green: 0.18, blue: 0.30, alpha: 1.0)
+        let rubyEmit = PlatformColor(red: 0.34, green: 0.03, blue: 0.08, alpha: 1.0)
+        let sapphireCol = PlatformColor(red: 0.18, green: 0.56, blue: 0.99, alpha: 1.0)
+        let sapphireEmit = PlatformColor(red: 0.04, green: 0.16, blue: 0.38, alpha: 1.0)
+        let amethystCol = PlatformColor(red: 0.74, green: 0.34, blue: 0.98, alpha: 1.0)
+        let amethystEmit = PlatformColor(red: 0.22, green: 0.06, blue: 0.34, alpha: 1.0)
 
         let keyNode = SCNNode()
         let bow = SCNNode(geometry: facetedRing(innerRadius: 0.12, outerRadius: 0.23, depth: 0.075, bevel: 0.02, segments: 8, color: keyGold, metalness: 0.88, roughness: 0.18))
@@ -882,13 +887,13 @@ enum LowPolyGeometry {
 
     private static func makeGrandMasterCrownNode() -> SCNNode {
         let root = SCNNode()
-        let gold = NSColor(red: 1.0, green: 0.81, blue: 0.22, alpha: 1.0)
-        let brightGold = NSColor(red: 1.0, green: 0.90, blue: 0.44, alpha: 1.0)
-        let emeraldVelvet = NSColor(red: 0.06, green: 0.38, blue: 0.25, alpha: 1.0)
-        let emeraldGem = NSColor(red: 0.18, green: 0.96, blue: 0.64, alpha: 1.0)
-        let emeraldEmit = NSColor(red: 0.05, green: 0.36, blue: 0.22, alpha: 1.0)
-        let rubyGem = NSColor(red: 0.98, green: 0.18, blue: 0.30, alpha: 1.0)
-        let rubyEmit = NSColor(red: 0.36, green: 0.04, blue: 0.08, alpha: 1.0)
+        let gold = PlatformColor(red: 1.0, green: 0.81, blue: 0.22, alpha: 1.0)
+        let brightGold = PlatformColor(red: 1.0, green: 0.90, blue: 0.44, alpha: 1.0)
+        let emeraldVelvet = PlatformColor(red: 0.06, green: 0.38, blue: 0.25, alpha: 1.0)
+        let emeraldGem = PlatformColor(red: 0.18, green: 0.96, blue: 0.64, alpha: 1.0)
+        let emeraldEmit = PlatformColor(red: 0.05, green: 0.36, blue: 0.22, alpha: 1.0)
+        let rubyGem = PlatformColor(red: 0.98, green: 0.18, blue: 0.30, alpha: 1.0)
+        let rubyEmit = PlatformColor(red: 0.36, green: 0.04, blue: 0.08, alpha: 1.0)
 
         let crown = SCNNode()
         crown.position = SCNVector3(0.0, -0.26, 0.0)
@@ -948,7 +953,7 @@ enum LowPolyGeometry {
         topDiamond.runAction(.repeatForever(SCNAction.rotateBy(x: 0, y: .pi * 2, z: 0, duration: 6.0)))
         crown.addChildNode(topDiamond)
 
-        let halo = SCNNode(geometry: facetedRing(innerRadius: 0.23, outerRadius: 0.265, depth: 0.025, bevel: 0.008, segments: 12, color: brightGold, metalness: 0.92, roughness: 0.15, emission: NSColor(red: 0.35, green: 0.24, blue: 0.04, alpha: 1.0)))
+        let halo = SCNNode(geometry: facetedRing(innerRadius: 0.23, outerRadius: 0.265, depth: 0.025, bevel: 0.008, segments: 12, color: brightGold, metalness: 0.92, roughness: 0.15, emission: PlatformColor(red: 0.35, green: 0.24, blue: 0.04, alpha: 1.0)))
         halo.eulerAngles = SCNVector3(CGFloat.pi / 2 + 0.28, 0, 0.22)
         halo.position = SCNVector3(0, 0.56, 0)
         halo.runAction(.repeatForever(SCNAction.rotateBy(x: 0, y: -.pi * 2, z: 0, duration: 5.2)))
@@ -983,12 +988,12 @@ enum LowPolyGeometry {
 
     private static func makeGoldenDuckNode() -> SCNNode {
         let root = SCNNode()
-        let duckGold = NSColor(red: 1.0, green: 0.80, blue: 0.22, alpha: 1.0)
-        let wingGold = NSColor(red: 0.92, green: 0.67, blue: 0.13, alpha: 1.0)
-        let beakOrange = NSColor(red: 0.98, green: 0.45, blue: 0.14, alpha: 1.0)
-        let beakDark = NSColor(red: 0.84, green: 0.33, blue: 0.09, alpha: 1.0)
-        let eyeDark = NSColor(red: 0.06, green: 0.07, blue: 0.10, alpha: 1.0)
-        let whiteGlint = NSColor(white: 0.99, alpha: 1.0)
+        let duckGold = PlatformColor(red: 1.0, green: 0.80, blue: 0.22, alpha: 1.0)
+        let wingGold = PlatformColor(red: 0.92, green: 0.67, blue: 0.13, alpha: 1.0)
+        let beakOrange = PlatformColor(red: 0.98, green: 0.45, blue: 0.14, alpha: 1.0)
+        let beakDark = PlatformColor(red: 0.84, green: 0.33, blue: 0.09, alpha: 1.0)
+        let eyeDark = PlatformColor(red: 0.06, green: 0.07, blue: 0.10, alpha: 1.0)
+        let whiteGlint = PlatformColor(white: 0.99, alpha: 1.0)
 
         let duck = SCNNode()
         duck.position = SCNVector3(-0.24, -0.04, 0.06)
@@ -1158,8 +1163,8 @@ enum LowPolyGeometry {
                 topHeight: 0.08,
                 bottomHeight: 0.18,
                 segments: 6,
-                color: NSColor(red: 0.18, green: 0.96, blue: 0.68, alpha: 1.0),
-                emission: NSColor(red: 0.05, green: 0.32, blue: 0.22, alpha: 1.0)
+                color: PlatformColor(red: 0.18, green: 0.96, blue: 0.68, alpha: 1.0),
+                emission: PlatformColor(red: 0.05, green: 0.32, blue: 0.22, alpha: 1.0)
             )
         )
         miniGem.position = SCNVector3(0, 0.26, 0.02)
@@ -1179,11 +1184,11 @@ enum LowPolyGeometry {
 
     private static func makeEmeraldDiamondNode() -> SCNNode {
         let root = SCNNode()
-        let emerald = NSColor(red: 0.16, green: 0.94, blue: 0.68, alpha: 1.0)
-        let cyanShard = NSColor(red: 0.32, green: 0.96, blue: 0.86, alpha: 1.0)
-        let emit = NSColor(red: 0.04, green: 0.30, blue: 0.20, alpha: 1.0)
-        let crownGold = NSColor(red: 0.99, green: 0.78, blue: 0.22, alpha: 1.0)
-        let rubyAccent = NSColor(red: 0.96, green: 0.20, blue: 0.32, alpha: 1.0)
+        let emerald = PlatformColor(red: 0.16, green: 0.94, blue: 0.68, alpha: 1.0)
+        let cyanShard = PlatformColor(red: 0.32, green: 0.96, blue: 0.86, alpha: 1.0)
+        let emit = PlatformColor(red: 0.04, green: 0.30, blue: 0.20, alpha: 1.0)
+        let crownGold = PlatformColor(red: 0.99, green: 0.78, blue: 0.22, alpha: 1.0)
+        let rubyAccent = PlatformColor(red: 0.96, green: 0.20, blue: 0.32, alpha: 1.0)
 
         // Ornate 6-prong royal golden crown cradle
         let settingBase = SCNNode(
@@ -1210,7 +1215,7 @@ enum LowPolyGeometry {
             root.addChildNode(prong)
 
             if i % 2 == 0 {
-                let stud = SCNNode(geometry: facetedDiamond(radius: 0.042, topHeight: 0.02, bottomHeight: 0.03, segments: 6, color: rubyAccent, emission: NSColor(red: 0.32, green: 0.04, blue: 0.08, alpha: 1.0)))
+                let stud = SCNNode(geometry: facetedDiamond(radius: 0.042, topHeight: 0.02, bottomHeight: 0.03, segments: 6, color: rubyAccent, emission: PlatformColor(red: 0.32, green: 0.04, blue: 0.08, alpha: 1.0)))
                 stud.position = SCNVector3(cos(angle) * 0.38, -0.40, sin(angle) * 0.38)
                 root.addChildNode(stud)
             }
@@ -1263,13 +1268,13 @@ enum LowPolyGeometry {
 
     private static func makeObsidianCatNode() -> SCNNode {
         let root = SCNNode()
-        let fur = NSColor(red: 0.22, green: 0.26, blue: 0.38, alpha: 1.0)
-        let bellyFur = NSColor(red: 0.34, green: 0.40, blue: 0.54, alpha: 1.0)
-        let innerEarPink = NSColor(red: 0.96, green: 0.56, blue: 0.64, alpha: 1.0)
-        let goldCollar = NSColor(red: 0.99, green: 0.78, blue: 0.22, alpha: 1.0)
-        let eyeGlow = NSColor(red: 0.22, green: 0.98, blue: 0.66, alpha: 1.0)
-        let pupilDark = NSColor(red: 0.04, green: 0.06, blue: 0.09, alpha: 1.0)
-        let whiskerCol = NSColor(white: 0.88, alpha: 1.0)
+        let fur = PlatformColor(red: 0.22, green: 0.26, blue: 0.38, alpha: 1.0)
+        let bellyFur = PlatformColor(red: 0.34, green: 0.40, blue: 0.54, alpha: 1.0)
+        let innerEarPink = PlatformColor(red: 0.96, green: 0.56, blue: 0.64, alpha: 1.0)
+        let goldCollar = PlatformColor(red: 0.99, green: 0.78, blue: 0.22, alpha: 1.0)
+        let eyeGlow = PlatformColor(red: 0.22, green: 0.98, blue: 0.66, alpha: 1.0)
+        let pupilDark = PlatformColor(red: 0.04, green: 0.06, blue: 0.09, alpha: 1.0)
+        let whiskerCol = PlatformColor(white: 0.88, alpha: 1.0)
 
         let cat = SCNNode()
         cat.position = SCNVector3(-0.22, -0.01, 0.04)
@@ -1394,39 +1399,32 @@ enum LowPolyGeometry {
         return root
     }
 
-    // MARK: - Procedural Studio Reflection Environment (Makes PBR Low-Poly Metal Pop!)
+    // MARK: - Procedural Studio Reflection Environment (100% Cross-Platform CoreGraphics!)
 
     static func makeStudioEnvironmentImage() -> CGImage? {
         let width = 512
         let height = 256
-        guard let rep = NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: width,
-            pixelsHigh: height,
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
+        let cs = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
             bytesPerRow: 0,
-            bitsPerPixel: 0
-        ), let nsCtx = NSGraphicsContext(bitmapImageRep: rep) else {
+            space: cs,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
             return nil
         }
 
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = nsCtx
-        let ctx = nsCtx.cgContext
         let size = CGSize(width: width, height: height)
-
-        let cs = CGColorSpaceCreateDeviceRGB()
         // Vertical studio light gradient: cool softbox ceiling -> dark horizon -> warm brass floor bounce
         let colors = [
-            NSColor(red: 0.72, green: 0.80, blue: 0.96, alpha: 1.0).cgColor,
-            NSColor(red: 0.20, green: 0.24, blue: 0.34, alpha: 1.0).cgColor,
-            NSColor(red: 0.08, green: 0.10, blue: 0.15, alpha: 1.0).cgColor,
-            NSColor(red: 0.52, green: 0.38, blue: 0.16, alpha: 1.0).cgColor,
-            NSColor(red: 0.10, green: 0.11, blue: 0.15, alpha: 1.0).cgColor
+            PlatformColor(red: 0.72, green: 0.80, blue: 0.96, alpha: 1.0).cgColor,
+            PlatformColor(red: 0.20, green: 0.24, blue: 0.34, alpha: 1.0).cgColor,
+            PlatformColor(red: 0.08, green: 0.10, blue: 0.15, alpha: 1.0).cgColor,
+            PlatformColor(red: 0.52, green: 0.38, blue: 0.16, alpha: 1.0).cgColor,
+            PlatformColor(red: 0.10, green: 0.11, blue: 0.15, alpha: 1.0).cgColor
         ] as CFArray
         let locs: [CGFloat] = [0.0, 0.28, 0.52, 0.76, 1.0]
         if let grad = CGGradient(colorsSpace: cs, colors: colors, locations: locs) {
@@ -1439,41 +1437,34 @@ enum LowPolyGeometry {
         }
 
         // Crisp top-left & right studio softbox strips for metallic facet highlights
-        ctx.setFillColor(NSColor(red: 0.95, green: 0.97, blue: 1.0, alpha: 0.65).cgColor)
+        ctx.setFillColor(PlatformColor(red: 0.95, green: 0.97, blue: 1.0, alpha: 0.65).cgColor)
         ctx.fill(CGRect(x: 56, y: 175, width: 140, height: 48))
 
-        ctx.setFillColor(NSColor(red: 1.0, green: 0.82, blue: 0.46, alpha: 0.45).cgColor)
+        ctx.setFillColor(PlatformColor(red: 1.0, green: 0.82, blue: 0.46, alpha: 0.45).cgColor)
         ctx.fill(CGRect(x: 330, y: 95, width: 110, height: 34))
 
-        NSGraphicsContext.restoreGraphicsState()
-        return rep.cgImage
+        return ctx.makeImage()
     }
 
-    // MARK: - High-DPI Procedural Dial Face (Exact 1024x1024 CGImage — 4x Less VRAM on Retina!)
+    // MARK: - High-DPI Procedural Dial Face (100% Cross-Platform CoreGraphics + CoreText!)
 
     static func makeDialFaceImage(tickCount: Int = VaultConfig.tickCount, chapter: VaultChapter = .classicBank, hideNumbers: Bool = false) -> CGImage? {
         let width = 1024
         let height = 1024
-        guard let rep = NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: width,
-            pixelsHigh: height,
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
+        let cs = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
             bytesPerRow: 0,
-            bitsPerPixel: 0
-        ), let nsCtx = NSGraphicsContext(bitmapImageRep: rep) else {
+            space: cs,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
             return nil
         }
 
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = nsCtx
-        let ctx = nsCtx.cgContext
         let size = CGSize(width: width, height: height)
-
         let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
         let radius = size.width * 0.49
 
@@ -1485,68 +1476,68 @@ enum LowPolyGeometry {
         let ringColor: CGColor
         let majorTickCol: CGColor
         let mediumTickCol: CGColor
-        let zeroColor: NSColor
-        let labelColor: NSColor
+        let zeroColor: CGColor
+        let labelColor: CGColor
 
         switch chapter {
         case .classicBank:
             bgPalette = [
-                NSColor(red: 0.19, green: 0.22, blue: 0.30, alpha: 1.0).cgColor,
-                NSColor(red: 0.12, green: 0.14, blue: 0.20, alpha: 1.0).cgColor,
-                NSColor(red: 0.08, green: 0.10, blue: 0.15, alpha: 1.0).cgColor
+                PlatformColor(red: 0.19, green: 0.22, blue: 0.30, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.12, green: 0.14, blue: 0.20, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.08, green: 0.10, blue: 0.15, alpha: 1.0).cgColor
             ]
-            ringColor = NSColor(red: 0.98, green: 0.77, blue: 0.28, alpha: 0.85).cgColor
-            majorTickCol = NSColor(red: 0.99, green: 0.82, blue: 0.38, alpha: 0.98).cgColor
-            mediumTickCol = NSColor(red: 0.94, green: 0.84, blue: 0.58, alpha: 0.72).cgColor
-            zeroColor = NSColor(red: 1.0, green: 0.84, blue: 0.36, alpha: 1.0)
-            labelColor = NSColor(white: 0.94, alpha: 0.94)
+            ringColor = PlatformColor(red: 0.98, green: 0.77, blue: 0.28, alpha: 0.85).cgColor
+            majorTickCol = PlatformColor(red: 0.99, green: 0.82, blue: 0.38, alpha: 0.98).cgColor
+            mediumTickCol = PlatformColor(red: 0.94, green: 0.84, blue: 0.58, alpha: 0.72).cgColor
+            zeroColor = PlatformColor(red: 1.0, green: 0.84, blue: 0.36, alpha: 1.0).cgColor
+            labelColor = PlatformColor(white: 0.94, alpha: 0.94).cgColor
         case .obsidianStealth:
             bgPalette = [
-                NSColor(red: 0.12, green: 0.13, blue: 0.16, alpha: 1.0).cgColor,
-                NSColor(red: 0.07, green: 0.08, blue: 0.10, alpha: 1.0).cgColor,
-                NSColor(red: 0.04, green: 0.04, blue: 0.06, alpha: 1.0).cgColor
+                PlatformColor(red: 0.12, green: 0.13, blue: 0.16, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.07, green: 0.08, blue: 0.10, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.04, green: 0.04, blue: 0.06, alpha: 1.0).cgColor
             ]
-            ringColor = NSColor(red: 0.74, green: 0.80, blue: 0.90, alpha: 0.76).cgColor
-            majorTickCol = NSColor(red: 0.84, green: 0.88, blue: 0.96, alpha: 0.94).cgColor
-            mediumTickCol = NSColor(white: 0.65, alpha: 0.60).cgColor
-            zeroColor = NSColor(red: 1.0, green: 0.42, blue: 0.38, alpha: 1.0)
-            labelColor = NSColor(white: 0.88, alpha: 0.92)
+            ringColor = PlatformColor(red: 0.74, green: 0.80, blue: 0.90, alpha: 0.76).cgColor
+            majorTickCol = PlatformColor(red: 0.84, green: 0.88, blue: 0.96, alpha: 0.94).cgColor
+            mediumTickCol = PlatformColor(white: 0.65, alpha: 0.60).cgColor
+            zeroColor = PlatformColor(red: 1.0, green: 0.42, blue: 0.38, alpha: 1.0).cgColor
+            labelColor = PlatformColor(white: 0.88, alpha: 0.92).cgColor
         case .cyberVault:
             bgPalette = [
-                NSColor(red: 0.08, green: 0.16, blue: 0.22, alpha: 1.0).cgColor,
-                NSColor(red: 0.05, green: 0.09, blue: 0.14, alpha: 1.0).cgColor,
-                NSColor(red: 0.03, green: 0.05, blue: 0.09, alpha: 1.0).cgColor
+                PlatformColor(red: 0.08, green: 0.16, blue: 0.22, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.05, green: 0.09, blue: 0.14, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.03, green: 0.05, blue: 0.09, alpha: 1.0).cgColor
             ]
-            ringColor = NSColor(red: 0.16, green: 0.96, blue: 0.82, alpha: 0.90).cgColor
-            majorTickCol = NSColor(red: 0.22, green: 0.98, blue: 0.86, alpha: 0.98).cgColor
-            mediumTickCol = NSColor(red: 0.30, green: 0.78, blue: 0.95, alpha: 0.70).cgColor
-            zeroColor = NSColor(red: 0.22, green: 0.98, blue: 0.86, alpha: 1.0)
-            labelColor = NSColor(red: 0.84, green: 0.98, blue: 1.0, alpha: 0.94)
+            ringColor = PlatformColor(red: 0.16, green: 0.96, blue: 0.82, alpha: 0.90).cgColor
+            majorTickCol = PlatformColor(red: 0.22, green: 0.98, blue: 0.86, alpha: 0.98).cgColor
+            mediumTickCol = PlatformColor(red: 0.30, green: 0.78, blue: 0.95, alpha: 0.70).cgColor
+            zeroColor = PlatformColor(red: 0.22, green: 0.98, blue: 0.86, alpha: 1.0).cgColor
+            labelColor = PlatformColor(red: 0.84, green: 0.98, blue: 1.0, alpha: 0.94).cgColor
         case .royalTreasury:
             bgPalette = [
-                NSColor(red: 0.28, green: 0.10, blue: 0.14, alpha: 1.0).cgColor,
-                NSColor(red: 0.18, green: 0.06, blue: 0.09, alpha: 1.0).cgColor,
-                NSColor(red: 0.11, green: 0.04, blue: 0.06, alpha: 1.0).cgColor
+                PlatformColor(red: 0.28, green: 0.10, blue: 0.14, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.18, green: 0.06, blue: 0.09, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.11, green: 0.04, blue: 0.06, alpha: 1.0).cgColor
             ]
-            ringColor = NSColor(red: 1.0, green: 0.84, blue: 0.34, alpha: 0.94).cgColor
-            majorTickCol = NSColor(red: 1.0, green: 0.86, blue: 0.38, alpha: 0.98).cgColor
-            mediumTickCol = NSColor(red: 0.94, green: 0.74, blue: 0.34, alpha: 0.74).cgColor
-            zeroColor = NSColor(red: 1.0, green: 0.90, blue: 0.45, alpha: 1.0)
-            labelColor = NSColor(red: 1.0, green: 0.93, blue: 0.78, alpha: 0.95)
+            ringColor = PlatformColor(red: 1.0, green: 0.84, blue: 0.34, alpha: 0.94).cgColor
+            majorTickCol = PlatformColor(red: 1.0, green: 0.86, blue: 0.38, alpha: 0.98).cgColor
+            mediumTickCol = PlatformColor(red: 0.94, green: 0.74, blue: 0.34, alpha: 0.74).cgColor
+            zeroColor = PlatformColor(red: 1.0, green: 0.90, blue: 0.45, alpha: 1.0).cgColor
+            labelColor = PlatformColor(red: 1.0, green: 0.93, blue: 0.78, alpha: 0.95).cgColor
         case .grandMaster:
             bgPalette = [
-                NSColor(red: 0.07, green: 0.20, blue: 0.15, alpha: 1.0).cgColor,
-                NSColor(red: 0.04, green: 0.12, blue: 0.10, alpha: 1.0).cgColor,
-                NSColor(red: 0.02, green: 0.06, blue: 0.05, alpha: 1.0).cgColor
+                PlatformColor(red: 0.07, green: 0.20, blue: 0.15, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.04, green: 0.12, blue: 0.10, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.02, green: 0.06, blue: 0.05, alpha: 1.0).cgColor
             ]
-            ringColor = NSColor(red: 0.20, green: 0.96, blue: 0.60, alpha: 0.92).cgColor
-            majorTickCol = NSColor(red: 0.99, green: 0.84, blue: 0.36, alpha: 0.98).cgColor
-            mediumTickCol = NSColor(red: 0.26, green: 0.88, blue: 0.58, alpha: 0.74).cgColor
-            zeroColor = NSColor(red: 0.22, green: 0.98, blue: 0.62, alpha: 1.0)
-            labelColor = NSColor(red: 0.92, green: 1.0, blue: 0.94, alpha: 0.95)
+            ringColor = PlatformColor(red: 0.20, green: 0.96, blue: 0.60, alpha: 0.92).cgColor
+            majorTickCol = PlatformColor(red: 0.99, green: 0.84, blue: 0.36, alpha: 0.98).cgColor
+            mediumTickCol = PlatformColor(red: 0.26, green: 0.88, blue: 0.58, alpha: 0.74).cgColor
+            zeroColor = PlatformColor(red: 0.22, green: 0.98, blue: 0.62, alpha: 1.0).cgColor
+            labelColor = PlatformColor(red: 0.92, green: 1.0, blue: 0.94, alpha: 0.95).cgColor
         }
 
-        if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: bgPalette as CFArray, locations: [0.0, 0.72, 1.0]) {
+        if let gradient = CGGradient(colorsSpace: cs, colors: bgPalette as CFArray, locations: [0.0, 0.72, 1.0]) {
             ctx.drawRadialGradient(gradient, startCenter: center, startRadius: 40, endCenter: center, endRadius: radius, options: [.drawsAfterEndLocation])
         }
 
@@ -1560,7 +1551,7 @@ enum LowPolyGeometry {
             ctx.addArc(center: center, radius: radius, startAngle: a0, endAngle: a1, clockwise: false)
             ctx.closePath()
             let shade: CGFloat = (i % 2 == 0) ? 0.045 : 0.0
-            ctx.setFillColor(NSColor.white.withAlphaComponent(shade).cgColor)
+            ctx.setFillColor(PlatformColor.white.withAlphaComponent(shade).cgColor)
             ctx.fillPath()
         }
 
@@ -1570,7 +1561,7 @@ enum LowPolyGeometry {
         ctx.addArc(center: center, radius: radius * 0.935, startAngle: 0, endAngle: .pi * 2, clockwise: false)
         ctx.strokePath()
 
-        ctx.setStrokeColor(NSColor(white: 1.0, alpha: 0.10).cgColor)
+        ctx.setStrokeColor(PlatformColor(white: 1.0, alpha: 0.10).cgColor)
         ctx.setLineWidth(2.5)
         ctx.addArc(center: center, radius: radius * 0.765, startAngle: 0, endAngle: .pi * 2, clockwise: false)
         ctx.strokePath()
@@ -1579,6 +1570,8 @@ enum LowPolyGeometry {
         ctx.setLineWidth(2.5)
         ctx.addArc(center: center, radius: radius * 0.565, startAngle: 0, endAngle: .pi * 2, clockwise: false)
         ctx.strokePath()
+
+        let dialFont = PlatformFont.monospacedSystemFont(ofSize: 40, weight: .heavy)
 
         // Classic 0..99 bank vault dial: major ticks + numbers every 10, medium ticks every 5, fine ticks every 1
         for i in 0..<tickCount {
@@ -1594,7 +1587,7 @@ enum LowPolyGeometry {
                 innerR = radius * 0.785
                 lineWidth = 7.2
                 strokeColor = (i == 0 && !hideNumbers)
-                    ? NSColor(red: 1.0, green: 0.42, blue: 0.34, alpha: 1.0).cgColor
+                    ? PlatformColor(red: 1.0, green: 0.42, blue: 0.34, alpha: 1.0).cgColor
                     : majorTickCol
             } else if isMedium {
                 innerR = radius * 0.82
@@ -1603,7 +1596,7 @@ enum LowPolyGeometry {
             } else {
                 innerR = radius * 0.855
                 lineWidth = 2.4
-                strokeColor = NSColor(white: 0.86, alpha: 0.32).cgColor
+                strokeColor = PlatformColor(white: 0.86, alpha: 0.32).cgColor
             }
 
             let p0 = CGPoint(x: center.x + cos(angle) * innerR, y: center.y + sin(angle) * innerR)
@@ -1620,22 +1613,27 @@ enum LowPolyGeometry {
             if isMajor && !hideNumbers {
                 let labelR = radius * 0.67
                 let textPos = CGPoint(x: center.x + cos(angle) * labelR, y: center.y + sin(angle) * labelR)
-                let str = "\(i)" as NSString
-                let font = NSFont.monospacedSystemFont(ofSize: 40, weight: .heavy)
-                let attrs: [NSAttributedString.Key: Any] = [
-                    .font: font,
-                    .foregroundColor: i == 0 ? zeroColor : labelColor
+                let attrs: [CFString: Any] = [
+                    kCTFontAttributeName: dialFont,
+                    kCTForegroundColorAttributeName: (i == 0 ? zeroColor : labelColor)
                 ]
-                let textSize = str.size(withAttributes: attrs)
+                let attrStr = CFAttributedStringCreate(nil, "\(i)" as CFString, attrs as CFDictionary)!
+                let line = CTLineCreateWithAttributedString(attrStr)
+                var ascent: CGFloat = 0
+                var descent: CGFloat = 0
+                var leading: CGFloat = 0
+                let lineWidthPx = CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
+
                 ctx.saveGState()
                 ctx.translateBy(x: textPos.x, y: textPos.y)
                 ctx.rotate(by: angle - .pi / 2.0)
-                str.draw(at: CGPoint(x: -textSize.width * 0.5, y: -textSize.height * 0.5), withAttributes: attrs)
+                ctx.textMatrix = .identity
+                ctx.textPosition = CGPoint(x: -lineWidthPx * 0.5, y: -(ascent - descent) * 0.5)
+                CTLineDraw(line, ctx)
                 ctx.restoreGState()
             }
         }
 
-        NSGraphicsContext.restoreGraphicsState()
-        return rep.cgImage
+        return ctx.makeImage()
     }
 }
