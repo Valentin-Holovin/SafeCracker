@@ -1,0 +1,640 @@
+import SwiftUI
+
+/// Chunky low-poly 24K gold hero PLAY button with subtle faceted triangle shading.
+struct FacetedHeroPlayButton: View {
+    let title: String
+    let subtitleBadge: String?
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                // Rich gold gradient base
+                CutCornerShape(cut: 11)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 1.0, green: 0.86, blue: 0.44),
+                                Color(red: 0.94, green: 0.70, blue: 0.21),
+                                Color(red: 0.79, green: 0.54, blue: 0.14)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+
+                // Subtle low-poly diagonal diamond facet triangles inside the gold surface
+                Canvas { ctx, size in
+                    let cols = 6
+                    let step = size.width / CGFloat(cols)
+                    for i in 0..<cols {
+                        let x0 = CGFloat(i) * step
+                        let x1 = x0 + step
+                        let xm = (x0 + x1) * 0.5
+                        var topTri = Path()
+                        topTri.move(to: CGPoint(x: x0, y: 0))
+                        topTri.addLine(to: CGPoint(x: x1, y: 0))
+                        topTri.addLine(to: CGPoint(x: xm, y: size.height * 0.55))
+                        topTri.closeSubpath()
+                        ctx.fill(topTri, with: .color(Color.white.opacity(i % 2 == 0 ? 0.14 : 0.06)))
+
+                        var botTri = Path()
+                        botTri.move(to: CGPoint(x: x0, y: size.height))
+                        botTri.addLine(to: CGPoint(x: x1, y: size.height))
+                        botTri.addLine(to: CGPoint(x: xm, y: size.height * 0.45))
+                        botTri.closeSubpath()
+                        ctx.fill(botTri, with: .color(Color.black.opacity(i % 2 == 0 ? 0.05 : 0.11)))
+                    }
+                }
+                .clipShape(CutCornerShape(cut: 11))
+                .drawingGroup(opaque: false)
+
+                // Bevel rim border
+                CutCornerShape(cut: 11)
+                    .strokeBorder(
+                        Color(red: 1.0, green: 0.94, blue: 0.70).opacity(isHovered ? 0.95 : 0.70),
+                        lineWidth: 1.5
+                    )
+
+                HStack(spacing: 10) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 16, weight: .black))
+                    Text(title)
+                        .font(.system(size: 18, weight: .black, design: .rounded))
+                        .tracking(2.0)
+                    if let badge = subtitleBadge {
+                        Text(badge)
+                            .font(.system(size: 11, weight: .black, design: .monospaced))
+                            .foregroundStyle(Color(red: 0.99, green: 0.84, blue: 0.40))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(CutCornerShape(cut: 4).fill(Color(red: 0.10, green: 0.12, blue: 0.17).opacity(0.88)))
+                    }
+                }
+                .foregroundStyle(Color(red: 0.10, green: 0.12, blue: 0.17))
+            }
+            .frame(height: 52)
+            .shadow(color: Color(red: 0.96, green: 0.72, blue: 0.20).opacity(isHovered ? 0.52 : 0.28), radius: isHovered ? 16 : 9, y: 4)
+            .scaleEffect(isHovered ? 1.018 : 1.0)
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .animation(.easeOut(duration: 0.14), value: isHovered)
+    }
+}
+
+/// Sleek dark chamfered secondary menu button (DAILY VAULT / TROPHIES).
+struct MenuSecondaryButton: View {
+    let iconName: String
+    let iconColor: Color
+    let title: String
+    let badgeText: String
+    let badgeColor: Color
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                Image(systemName: iconName)
+                    .font(.system(size: 13.5, weight: .bold))
+                    .foregroundStyle(iconColor)
+                    .shadow(color: iconColor.opacity(0.5), radius: 4)
+
+                Text(title)
+                    .font(.system(size: 11.5, weight: .heavy, design: .rounded))
+                    .tracking(0.6)
+                    .foregroundStyle(Color.white.opacity(0.92))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+
+                Spacer(minLength: 4)
+
+                Text(badgeText)
+                    .font(.system(size: 10.5, weight: .heavy, design: .monospaced))
+                    .foregroundStyle(Color(red: 0.08, green: 0.10, blue: 0.14))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(CutCornerShape(cut: 3).fill(badgeColor))
+            }
+            .padding(.horizontal, 11)
+            .frame(height: 44)
+            .background(
+                CutCornerShape(cut: 9)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.19, green: 0.22, blue: 0.30).opacity(isHovered ? 1.0 : 0.90),
+                                Color(red: 0.12, green: 0.14, blue: 0.20)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+            )
+            .overlay(
+                CutCornerShape(cut: 9)
+                    .strokeBorder(
+                        isHovered ? badgeColor.opacity(0.65) : Color.white.opacity(0.14),
+                        lineWidth: 1.2
+                    )
+            )
+            .scaleEffect(isHovered ? 1.015 : 1.0)
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .animation(.easeOut(duration: 0.13), value: isHovered)
+    }
+}
+
+/// Sleek chamfered settings modal with 2x4 8-language grid + Sound & Pin switches (matches approved showcase!).
+struct SettingsOverlayView: View {
+    @ObservedObject var engine: SafeGameEngine
+
+    private let columns = [
+        GridItem(.flexible(), spacing: 10),
+        GridItem(.flexible(), spacing: 10)
+    ]
+
+    var body: some View {
+        let l = engine.l10n
+        ZStack {
+            Color(red: 0.04, green: 0.05, blue: 0.09)
+                .opacity(0.76)
+                .ignoresSafeArea()
+                .onTapGesture { engine.toggleSettings() }
+
+            VStack(spacing: 16) {
+                // Header with close button
+                ZStack {
+                    Text(l.settingsTitle)
+                        .font(.system(size: 18, weight: .black, design: .rounded))
+                        .tracking(2.0)
+                        .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.30))
+
+                    HStack {
+                        Spacer()
+                        Button(action: { engine.toggleSettings() }) {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(Color.white.opacity(0.65))
+                                .frame(width: 26, height: 26)
+                                .background(Color.white.opacity(0.06))
+                                .clipShape(CutCornerShape(cut: 4))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                // Language section
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "globe")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text(l.languageHeader)
+                            .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                            .tracking(1.2)
+                    }
+                    .foregroundStyle(Color.white.opacity(0.55))
+
+                    LazyVGrid(columns: columns, spacing: 8) {
+                        ForEach(AppLanguage.allCases) { lang in
+                            let isSelected = (engine.language == lang)
+                            Button(action: { engine.setLanguage(lang) }) {
+                                HStack(spacing: 6) {
+                                    Text(lang.displayName)
+                                        .font(.system(size: 12.5, weight: isSelected ? .bold : .medium, design: .rounded))
+                                        .foregroundStyle(isSelected ? Color.white : Color.white.opacity(0.78))
+                                    if isSelected {
+                                        DiamondShape()
+                                            .fill(Color(red: 0.18, green: 0.95, blue: 0.62))
+                                            .frame(width: 7, height: 7)
+                                            .shadow(color: Color(red: 0.18, green: 0.95, blue: 0.62).opacity(0.85), radius: 4)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 36)
+                                .background(
+                                    CutCornerShape(cut: 6)
+                                        .fill(
+                                            isSelected
+                                                ? Color(red: 0.96, green: 0.74, blue: 0.26).opacity(0.18)
+                                                : Color(red: 0.16, green: 0.19, blue: 0.26).opacity(0.85)
+                                        )
+                                )
+                                .overlay(
+                                    CutCornerShape(cut: 6)
+                                        .strokeBorder(
+                                            isSelected
+                                                ? Color(red: 0.99, green: 0.80, blue: 0.30).opacity(0.95)
+                                                : Color.white.opacity(0.12),
+                                            lineWidth: isSelected ? 1.6 : 1.0
+                                        )
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+
+                Rectangle()
+                    .fill(Color.white.opacity(0.08))
+                    .frame(height: 1)
+
+                // Clean sleek toggles
+                VStack(spacing: 10) {
+                    settingsToggleRow(
+                        label: l.soundEffectsLabel,
+                        isOn: Binding(
+                            get: { !engine.isMuted },
+                            set: { newVal in
+                                if engine.isMuted == newVal {
+                                    engine.toggleMute()
+                                }
+                            }
+                        )
+                    )
+                    settingsToggleRow(
+                        label: l.keepOnTopLabel,
+                        isOn: $engine.isPinnedOnTop
+                    )
+                }
+
+                FacetedGoldButton(
+                    title: l.doneButton,
+                    tint: Color(red: 0.96, green: 0.74, blue: 0.26)
+                ) {
+                    engine.toggleSettings()
+                }
+                .padding(.top, 2)
+            }
+            .padding(20)
+            .frame(width: 348)
+            .background(
+                CutCornerShape(cut: 16)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.14, green: 0.17, blue: 0.24),
+                                Color(red: 0.09, green: 0.11, blue: 0.17)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+            )
+            .overlay(
+                CutCornerShape(cut: 16)
+                    .strokeBorder(Color(red: 0.98, green: 0.76, blue: 0.28).opacity(0.62), lineWidth: 1.5)
+            )
+            .shadow(color: Color.black.opacity(0.72), radius: 30, y: 12)
+        }
+    }
+
+    private func settingsToggleRow(label: String, isOn: Binding<Bool>) -> some View {
+        HStack {
+            Text(label)
+                .font(.system(size: 11.5, weight: .bold, design: .monospaced))
+                .tracking(0.6)
+                .foregroundStyle(Color.white.opacity(0.78))
+            Spacer()
+            Toggle("", isOn: isOn)
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .tint(Color(red: 0.18, green: 0.92, blue: 0.60))
+                .controlSize(.small)
+        }
+    }
+}
+
+/// Compact localized How-To-Play guide modal.
+struct HowToPlayOverlayView: View {
+    let l10n: L10n
+    let onDismiss: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.05, green: 0.06, blue: 0.10)
+                .opacity(0.80)
+                .ignoresSafeArea()
+                .onTapGesture { onDismiss() }
+
+            VStack(spacing: 16) {
+                VStack(spacing: 4) {
+                    Text(l10n.guideTitle)
+                        .font(.system(size: 15, weight: .black, design: .rounded))
+                        .tracking(1.4)
+                        .foregroundStyle(Color(red: 0.99, green: 0.82, blue: 0.34))
+                        .multilineTextAlignment(.center)
+
+                    Text(l10n.guideSubtitle)
+                        .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                        .foregroundStyle(Color.white.opacity(0.62))
+                        .multilineTextAlignment(.center)
+                }
+
+                VStack(alignment: .leading, spacing: 12) {
+                    guideRow(
+                        icon: "arrow.triangle.2.circlepath",
+                        tint: Color(red: 0.45, green: 0.78, blue: 1.0),
+                        title: l10n.guideStep1Title,
+                        detail: l10n.guideStep1Detail
+                    )
+
+                    guideRow(
+                        icon: "waveform.path.ecg",
+                        tint: Color(red: 0.98, green: 0.78, blue: 0.26),
+                        title: l10n.guideStep2Title,
+                        detail: l10n.guideStep2Detail
+                    )
+
+                    guideRow(
+                        icon: "hand.tap.fill",
+                        tint: Color(red: 0.18, green: 0.94, blue: 0.62),
+                        title: l10n.guideStep3Title,
+                        detail: l10n.guideStep3Detail
+                    )
+                }
+                .padding(.vertical, 4)
+
+                FacetedGoldButton(
+                    title: l10n.startCrackingButton,
+                    tint: Color(red: 0.96, green: 0.74, blue: 0.26),
+                    action: onDismiss
+                )
+            }
+            .padding(22)
+            .frame(width: 374)
+            .background(
+                CutCornerShape(cut: 16)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.15, green: 0.18, blue: 0.26),
+                                Color(red: 0.10, green: 0.12, blue: 0.18)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+            )
+            .overlay(
+                CutCornerShape(cut: 16)
+                    .strokeBorder(Color(red: 0.98, green: 0.76, blue: 0.28).opacity(0.55), lineWidth: 1.5)
+            )
+            .shadow(color: Color.black.opacity(0.65), radius: 28, y: 12)
+        }
+    }
+
+    private func guideRow(icon: String, tint: Color, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            ZStack {
+                CutCornerShape(cut: 6)
+                    .fill(tint.opacity(0.16))
+                    .overlay(CutCornerShape(cut: 6).strokeBorder(tint.opacity(0.45), lineWidth: 1))
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(tint)
+            }
+            .frame(width: 34, height: 34)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 12.5, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.white.opacity(0.95))
+                Text(detail)
+                    .font(.system(size: 11, weight: .regular, design: .rounded))
+                    .foregroundStyle(Color.white.opacity(0.62))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// Bottom selector panel for the dedicated 3D Trophies Gallery screen.
+struct TrophiesBottomPanel: View {
+    @ObservedObject var engine: SafeGameEngine
+
+    var body: some View {
+        let l = engine.l10n
+        let item = engine.trophyInspectItem
+        let isUnlocked = engine.discoveredLoot.contains(item)
+
+        VStack(spacing: 12) {
+            VStack(spacing: 4) {
+                Text(isUnlocked ? l.lootTitle(item) : l.lockedTreasureTitle)
+                    .font(.system(size: 17, weight: .black, design: .rounded))
+                    .tracking(1.3)
+                    .foregroundStyle(isUnlocked ? Color(red: 0.99, green: 0.80, blue: 0.30) : Color.white.opacity(0.55))
+
+                Text(isUnlocked ? "\(l.lootSubtitle(item))  •  \(l.inspect3DHint)" : l.lockedTreasureHint)
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundStyle(Color.white.opacity(0.60))
+                    .multilineTextAlignment(.center)
+            }
+
+            HStack(spacing: 8) {
+                ForEach(LootItem.allCases) { candidate in
+                    let unlocked = engine.discoveredLoot.contains(candidate)
+                    let selected = (candidate == item)
+                    Button(action: { engine.selectTrophyInGallery(candidate) }) {
+                        VStack(spacing: 4) {
+                            if unlocked {
+                                Text(candidate.shareEmoji)
+                                    .font(.system(size: 20))
+                            } else {
+                                Image(systemName: "lock.fill")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundStyle(Color.white.opacity(0.32))
+                            }
+                            DiamondShape()
+                                .fill(unlocked ? Color(red: 0.98, green: 0.78, blue: 0.28) : Color.white.opacity(0.14))
+                                .frame(width: 6, height: 6)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 56)
+                        .background(
+                            CutCornerShape(cut: 8)
+                                .fill(
+                                    selected
+                                        ? Color(red: 0.98, green: 0.78, blue: 0.28).opacity(0.18)
+                                        : Color(red: 0.15, green: 0.18, blue: 0.25)
+                                )
+                        )
+                        .overlay(
+                            CutCornerShape(cut: 8)
+                                .strokeBorder(
+                                    selected
+                                        ? Color(red: 0.99, green: 0.80, blue: 0.30).opacity(0.95)
+                                        : Color.white.opacity(unlocked ? 0.22 : 0.10),
+                                    lineWidth: selected ? 1.8 : 1.0
+                                )
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(.horizontal, 18)
+    }
+}
+
+/// 50-Level Campaign selector: 5 Chapter tabs (1–10 .. 41–50) + crisp 5x2 chamfered level grid!
+struct LevelsBottomPanel: View {
+    @ObservedObject var engine: SafeGameEngine
+
+    private let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 5)
+
+    var body: some View {
+        let l = engine.l10n
+        let chapter = engine.selectedChapterTab
+        let levels = Array(chapter.levelRange)
+
+        VStack(spacing: 12) {
+            // Chapter title + digit count badge
+            HStack(spacing: 8) {
+                DiamondShape()
+                    .fill(chapter.accentColor)
+                    .frame(width: 9, height: 9)
+                    .shadow(color: chapter.accentColor.opacity(0.8), radius: 4)
+
+                Text(l.chapterName(chapter).uppercased())
+                    .font(.system(size: 13.5, weight: .black, design: .rounded))
+                    .tracking(1.2)
+                    .foregroundStyle(Color.white.opacity(0.95))
+
+                Text(l.pinCountLabel(chapter.pinCount))
+                    .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                    .foregroundStyle(Color(red: 0.08, green: 0.10, blue: 0.14))
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3)
+                    .background(CutCornerShape(cut: 4).fill(chapter.accentColor))
+            }
+
+            // 5 Chapter Tabs (1–10, 11–20, 21–30, 31–40, 41–50)
+            HStack(spacing: 6) {
+                ForEach(VaultChapter.allCases) { tab in
+                    let isSelected = (tab == chapter)
+                    let tabUnlocked = engine.highestUnlockedLevel >= tab.levelRange.lowerBound
+                    Button(action: { engine.selectChapterTab(tab) }) {
+                        VStack(spacing: 3) {
+                            Text(tab.rangeLabel)
+                                .font(.system(size: 10.5, weight: .heavy, design: .monospaced))
+                                .foregroundStyle(
+                                    isSelected
+                                        ? Color.white
+                                        : (tabUnlocked ? Color.white.opacity(0.66) : Color.white.opacity(0.32))
+                                )
+
+                            // Tiny chapter accent underline indicator
+                            Rectangle()
+                                .fill(isSelected ? tab.accentColor : Color.clear)
+                                .frame(height: 2)
+                                .padding(.horizontal, 6)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 30)
+                        .background(
+                            CutCornerShape(cut: 5)
+                                .fill(isSelected ? tab.accentColor.opacity(0.18) : Color.white.opacity(0.05))
+                        )
+                        .overlay(
+                            CutCornerShape(cut: 5)
+                                .strokeBorder(
+                                    isSelected ? tab.accentColor.opacity(0.85) : Color.white.opacity(0.11),
+                                    lineWidth: isSelected ? 1.4 : 1.0
+                                )
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            // 5x2 Level Tile Grid (10 levels in selected chapter, zero scrolling!)
+            LazyVGrid(columns: gridColumns, spacing: 8) {
+                ForEach(levels, id: \.self) { lv in
+                    let completed = engine.completedLevels.contains(lv)
+                    let unlocked = engine.isLevelUnlocked(lv)
+                    let isNextUp = (lv == engine.highestUnlockedLevel && !completed)
+
+                    Button(action: {
+                        if unlocked {
+                            engine.startCampaignLevel(lv, animatedDoorClose: false)
+                        }
+                    }) {
+                        VStack(spacing: 3) {
+                            if completed {
+                                DiamondShape()
+                                    .fill(Color(red: 0.16, green: 0.96, blue: 0.60))
+                                    .frame(width: 6, height: 6)
+                                    .shadow(color: Color(red: 0.16, green: 0.96, blue: 0.60).opacity(0.9), radius: 3)
+                            } else if !unlocked {
+                                Image(systemName: "lock.fill")
+                                    .font(.system(size: 8.5, weight: .bold))
+                                    .foregroundStyle(Color.white.opacity(0.28))
+                            } else {
+                                DiamondShape()
+                                    .fill(chapter.accentColor)
+                                    .frame(width: 6, height: 6)
+                            }
+
+                            Text("\(lv)")
+                                .font(.system(size: 16, weight: .heavy, design: .monospaced))
+                                .foregroundStyle(
+                                    completed
+                                        ? Color(red: 0.10, green: 0.12, blue: 0.17)
+                                        : (unlocked ? Color.white : Color.white.opacity(0.28))
+                                )
+
+                            if let best = engine.levelBestTimes[lv] {
+                                Text(String(format: "%.1fs", best))
+                                    .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                                    .foregroundStyle(Color(red: 0.12, green: 0.14, blue: 0.20).opacity(0.72))
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 54)
+                        .background(
+                            CutCornerShape(cut: 7)
+                                .fill(
+                                    completed
+                                        ? LinearGradient(
+                                            colors: [
+                                                Color(red: 0.99, green: 0.85, blue: 0.42),
+                                                Color(red: 0.86, green: 0.63, blue: 0.16)
+                                            ],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
+                                        : LinearGradient(
+                                            colors: [
+                                                Color(red: 0.17, green: 0.20, blue: 0.28).opacity(unlocked ? 1.0 : 0.48),
+                                                Color(red: 0.11, green: 0.13, blue: 0.19).opacity(unlocked ? 1.0 : 0.48)
+                                            ],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        )
+                                )
+                        )
+                        .overlay(
+                            CutCornerShape(cut: 7)
+                                .strokeBorder(
+                                    completed
+                                        ? Color(red: 1.0, green: 0.92, blue: 0.62).opacity(0.85)
+                                        : (isNextUp ? chapter.accentColor.opacity(0.95) : Color.white.opacity(unlocked ? 0.18 : 0.08)),
+                                    lineWidth: isNextUp ? 1.8 : 1.0
+                                )
+                        )
+                        .shadow(color: isNextUp ? chapter.accentColor.opacity(0.32) : .clear, radius: 7)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!unlocked)
+                }
+            }
+        }
+        .padding(.horizontal, 18)
+    }
+}

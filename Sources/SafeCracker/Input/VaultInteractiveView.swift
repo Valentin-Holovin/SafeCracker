@@ -9,7 +9,8 @@ struct VaultInteractiveView: NSViewRepresentable {
         let view = InteractiveVaultSCNView(frame: .zero)
         view.scene = engine.sceneController.scene
         view.backgroundColor = .clear
-        view.antialiasingMode = .multisampling4X
+        // 2x MSAA on 2x Retina provides razor-sharp edges at half the GPU fragment bandwidth of 4x MSAA!
+        view.antialiasingMode = .multisampling2X
         view.autoenablesDefaultLighting = false
         view.allowsCameraControl = false
         view.isPlaying = true
@@ -28,12 +29,16 @@ struct VaultInteractiveView: NSViewRepresentable {
         view.onNudgeTicks = { [weak engine] ticks in
             engine?.nudgeByTicks(ticks)
         }
+        view.onViewReady = { [weak engine] scnView in
+            engine?.sceneController.prepareGPUResources(on: scnView)
+        }
         return view
     }
 
     func updateNSView(_ nsView: InteractiveVaultSCNView, context: Context) {
         // Keep focus ready when playing so Space / arrows / Force Touch work immediately
-        if engine.phase == .playing, !engine.showHowToPlay, let window = nsView.window, window.firstResponder !== nsView {
+        if engine.screen == .playing, engine.phase == .playing, !engine.showHowToPlay, !engine.showSettings,
+           let window = nsView.window, window.firstResponder !== nsView {
             window.makeFirstResponder(nsView)
         }
     }
@@ -44,6 +49,7 @@ final class InteractiveVaultSCNView: SCNView {
     var onForcePressure: ((Double) -> Void)?
     var onLockAttempt: (() -> Void)?
     var onNudgeTicks: ((Int) -> Void)?
+    var onViewReady: ((SCNView) -> Void)?
 
     // Trackpad indirect touch state
     private var activeTouchID: AnyHashable?
@@ -59,6 +65,7 @@ final class InteractiveVaultSCNView: SCNView {
     private var lastPressureStage: Int = 0
     private var isPressingToLock = false
     private var triggeredForceLockInCurrentPress = false
+    private var windowObservers: [NSObjectProtocol] = []
 
     override init(frame frameRect: NSRect, options: [String: Any]? = nil) {
         super.init(frame: frameRect, options: options)
@@ -68,6 +75,12 @@ final class InteractiveVaultSCNView: SCNView {
     required init?(coder: NSCoder) {
         super.init(coder: coder)
         configureInput()
+    }
+
+    deinit {
+        for obs in windowObservers {
+            NotificationCenter.default.removeObserver(obs)
+        }
     }
 
     private func configureInput() {
@@ -81,6 +94,34 @@ final class InteractiveVaultSCNView: SCNView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         window?.makeFirstResponder(self)
+        setupPauseObservers()
+        if window != nil {
+            onViewReady?(self)
+        }
+    }
+
+    /// Pauses Metal 60 FPS rendering automatically when minimized or hidden (0% background GPU usage).
+    private func setupPauseObservers() {
+        for obs in windowObservers {
+            NotificationCenter.default.removeObserver(obs)
+        }
+        windowObservers.removeAll()
+
+        let nc = NotificationCenter.default
+        if let win = window {
+            windowObservers.append(nc.addObserver(forName: NSWindow.didMiniaturizeNotification, object: win, queue: .main) { [weak self] _ in
+                self?.isPlaying = false
+            })
+            windowObservers.append(nc.addObserver(forName: NSWindow.didDeminiaturizeNotification, object: win, queue: .main) { [weak self] _ in
+                self?.isPlaying = true
+            })
+        }
+        windowObservers.append(nc.addObserver(forName: NSApplication.didHideNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.isPlaying = false
+        })
+        windowObservers.append(nc.addObserver(forName: NSApplication.didUnhideNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.isPlaying = true
+        })
     }
 
     // Prevent Force Touch from popping up macOS Dictionary / Quick Look

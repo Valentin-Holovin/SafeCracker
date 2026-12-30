@@ -3,29 +3,74 @@ import Combine
 import Foundation
 import SwiftUI
 
+/// Isolated observable so 10 Hz timer ticks only redraw the tiny timer text (zero ContentView invalidation!).
+@MainActor
+final class TimerDisplayModel: ObservableObject {
+    @Published var elapsedTime: TimeInterval = 0.0
+}
+
+/// Isolated observable so 60–120 Hz dial ticks & Force Touch pressure only redraw the tiny center hub HUD!
+@MainActor
+final class DialReadoutModel: ObservableObject {
+    @Published var currentTick: Int = 0
+    @Published var forcePressure: Double = 0.0
+}
+
 @MainActor
 final class SafeGameEngine: ObservableObject {
+    @Published var screen: AppScreen = .menu
+    @Published var language: AppLanguage = AppLanguage.systemDefault()
+    @Published var showSettings: Bool = false
+    @Published var showHowToPlay: Bool = false
+
+    // 50-Level Campaign progression
+    @Published var currentLevel: Int = 1
+    @Published var highestUnlockedLevel: Int = 1
+    @Published var completedLevels: Set<Int> = []
+    @Published var levelBestTimes: [Int: TimeInterval] = [:]
+    @Published var selectedChapterTab: VaultChapter = .classicBank
+
+    // Daily Vault state
+    @Published var isDailyMode: Bool = false
+    @Published var dailyDayNumber: Int = DailyVaultSeed.todaySpec().dayNumber
+    @Published var dailyCompletedToday: Bool = false
+    @Published var dailyChapter: VaultChapter = DailyVaultSeed.todaySpec().chapter
+    @Published var copiedDailyShare: Bool = false
+
+    // Round state (non-high-frequency properties only!)
     @Published var phase: GamePhase = .playing
-    @Published var dialAngleDegrees: Double = 0.0
-    @Published var currentTick: Int = 0
     @Published var combination: [Int] = []
     @Published var directions: [TurnDirection] = []
     @Published var lockedCount: Int = 0
-    @Published var attemptsLeft: Int = VaultConfig.maxAttempts
-    @Published var elapsedTime: TimeInterval = 0.0
-    @Published var forcePressure: Double = 0.0
+    @Published var maxAttemptsForRound: Int = 3
+    @Published var attemptsLeft: Int = 3
     @Published var isMuted: Bool = false {
-        didSet { sound.isMuted = isMuted }
+        didSet {
+            sound.isMuted = isMuted
+            UserDefaults.standard.set(isMuted, forKey: mutedKey)
+        }
     }
-    @Published var isPinnedOnTop: Bool = false
+    @Published var isPinnedOnTop: Bool = false {
+        didSet { UserDefaults.standard.set(isPinnedOnTop, forKey: pinnedKey) }
+    }
     @Published var flash: FeedbackFlash = .none
     @Published var wrongDirectionWarning: Bool = false
     @Published var currentLoot: LootItem = .goldenDuck
+    @Published var trophyInspectItem: LootItem = .goldenDuck
     @Published var discoveredLoot: Set<LootItem> = []
     @Published var isNewLootDiscovery: Bool = false
-    @Published var showHowToPlay: Bool = false
     @Published var bestTime: TimeInterval?
     @Published var vaultsCracked: Int = 0
+    @Published var currentStreak: Int = 0
+
+    // Isolated high-frequency display models & non-published physics state
+    let timerModel = TimerDisplayModel()
+    let dialReadout = DialReadoutModel()
+    private var dialAngleDegrees: Double = 0.0
+    private var currentTick: Int = 0
+    private var elapsedTime: TimeInterval = 0.0
+    private var forcePressure: Double = 0.0
+    private var roundStartDate: Date = Date()
 
     let sceneController = VaultSceneController()
     private let haptics = HapticEngine()
@@ -43,46 +88,29 @@ final class SafeGameEngine: ObservableObject {
 
     private let bestTimeKey = "SafeCracker.bestTimeTactile99.v1"
     private let vaultsCrackedKey = "SafeCracker.vaultsCracked.v1"
+    private let streakKey = "SafeCracker.currentStreak.v1"
     private let discoveredLootKey = "SafeCracker.discoveredLoot.v1"
     private let hasSeenGuideKey = "SafeCracker.hasSeenGuide.v1"
+    private let languageKey = "SafeCracker.language.v1"
+    private let dailyCompletedDateKey = "SafeCracker.dailyCompletedDate.v1"
+    private let mutedKey = "SafeCracker.isMuted.v1"
+    private let pinnedKey = "SafeCracker.isPinned.v1"
+    private let highestLevelKey = "SafeCracker.highestUnlockedLevel.v1"
+    private let completedLevelsKey = "SafeCracker.completedLevels.v1"
+    private let levelBestTimesKey = "SafeCracker.levelBestTimes.v1"
 
-    init() {
-        loadStats()
-        if !UserDefaults.standard.bool(forKey: hasSeenGuideKey) {
-            showHowToPlay = true
-        }
-        setupAppLifecycleObservers()
-        startNewVault(animatedDoorClose: false)
-    }
+    var l10n: L10n { L10n(lang: language) }
 
-    deinit {
-        if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
-        if let becomeActiveObserver { NotificationCenter.default.removeObserver(becomeActiveObserver) }
-    }
-
-    private func setupAppLifecycleObservers() {
-        // Automatically pause trackpad rumble if user switches to another app
-        resignObserver = NotificationCenter.default.addObserver(
-            forName: NSApplication.didResignActiveNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.haptics.stopTargetRumble()
-            }
-        }
-
-        // Resume target rumble cleanly if user returns while still parked on the secret digit
-        becomeActiveObserver = NotificationCenter.default.addObserver(
-            forName: NSApplication.didBecomeActiveNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                guard let self, self.phase == .playing, self.isRumblingOnTarget,
-                      let target = self.activeTarget, self.currentTick == target else { return }
-                self.haptics.startTargetRumble()
-            }
+    var activeChapter: VaultChapter {
+        switch screen {
+        case .menu:
+            return VaultChapter.forLevel(highestUnlockedLevel)
+        case .levels:
+            return selectedChapterTab
+        case .playing:
+            return isDailyMode ? dailyChapter : VaultChapter.forLevel(currentLevel)
+        case .trophies:
+            return VaultChapter.forLevel(highestUnlockedLevel)
         }
     }
 
@@ -96,58 +124,164 @@ final class SafeGameEngine: ObservableObject {
         return combination[lockedCount]
     }
 
-    // MARK: - Vault Lifecycle
+    var allCampaignLevelsCompleted: Bool {
+        completedLevels.count >= VaultConfig.totalLevels
+    }
 
-    func startNewVault(animatedDoorClose: Bool = true) {
-        stopTimer()
-        stopTargetRumble()
-        timerStarted = false
-        elapsedTime = 0.0
-        phase = .playing
-        lockedCount = 0
-        attemptsLeft = VaultConfig.maxAttempts
-        wrongDirectionWarning = false
-        wrongWayTicks = 0
-        engagedTargetZone = false
-        lastOnTargetTime = .distantPast
-        isNewLootDiscovery = false
-        flash = .none
-        forcePressure = 0.0
+    init() {
+        loadStats()
+        refreshDailyStatus()
+        setupAppLifecycleObservers()
+        selectedChapterTab = VaultChapter.forLevel(highestUnlockedLevel)
+        sceneController.applyChapterTheme(activeChapter)
+        sceneController.setPresentationMode(.menuHero, animated: false)
+    }
 
-        // Generate 3 well-spaced hidden positions from 0 to 99 (R -> L -> R)
-        let count = VaultConfig.pinCount
-        let ticks = VaultConfig.tickCount
-        var combo: [Int] = []
-        var dirs: [TurnDirection] = []
+    deinit {
+        if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
+        if let becomeActiveObserver { NotificationCenter.default.removeObserver(becomeActiveObserver) }
+    }
 
-        for idx in 0..<count {
-            let dir: TurnDirection = (idx % 2 == 0) ? .clockwise : .counterClockwise
-            dirs.append(dir)
-
-            var candidate = Int.random(in: 0..<ticks)
-            var tries = 0
-            while tries < 40 {
-                let prev = combo.last ?? currentTick
-                let dist = circularDistance(from: prev, to: candidate, total: ticks)
-                if dist >= 18 && !combo.contains(candidate) {
-                    break
-                }
-                candidate = Int.random(in: 0..<ticks)
-                tries += 1
+    private func setupAppLifecycleObservers() {
+        resignObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.haptics.stopTargetRumble()
+                self?.sound.pauseAudioHardware()
             }
-            combo.append(candidate)
         }
 
-        combination = combo
-        directions = dirs
-        let nextCandidates = LootItem.allCases.filter { $0 != currentLoot }
-        currentLoot = nextCandidates.randomElement() ?? .goldenDuck
+        becomeActiveObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.screen == .playing, self.phase == .playing,
+                      !self.showSettings, !self.showHowToPlay,
+                      self.isRumblingOnTarget,
+                      let target = self.activeTarget, self.currentTick == target else { return }
+                self.haptics.startTargetRumble()
+            }
+        }
+    }
 
-        sceneController.setLoot(currentLoot)
-        sceneController.setDoorOpen(false, animated: animatedDoorClose)
-        sceneController.updateBezelFeedback(.none)
-        sceneController.updateForcePressure(0.0)
-        syncTickFromAngle(triggerFeedback: false, deltaDegrees: 0)
+    func isLevelUnlocked(_ level: Int) -> Bool {
+        level >= 1 && level <= highestUnlockedLevel
+    }
+
+    // MARK: - Navigation
+
+    func enterCurrentCampaignLevel() {
+        startCampaignLevel(highestUnlockedLevel, animatedDoorClose: false)
+    }
+
+    func startCampaignLevel(_ level: Int, animatedDoorClose: Bool = true) {
+        let clamped = max(1, min(VaultConfig.totalLevels, level))
+        guard isLevelUnlocked(clamped) else { return }
+
+        haptics.playUIClick()
+        isDailyMode = false
+        currentLevel = clamped
+        let chapter = VaultChapter.forLevel(clamped)
+        screen = .playing
+        sceneController.applyChapterTheme(chapter)
+        sceneController.setPresentationMode(.gameplay, animated: true)
+
+        buildCampaignRound(level: clamped, chapter: chapter, animatedDoorClose: animatedDoorClose)
+        if !UserDefaults.standard.bool(forKey: hasSeenGuideKey) {
+            showHowToPlay = true
+        }
+    }
+
+    func advanceToNextLevel() {
+        let next = min(VaultConfig.totalLevels, currentLevel + 1)
+        startCampaignLevel(next, animatedDoorClose: true)
+    }
+
+    func enterDailyVault() {
+        haptics.playUIClick()
+        refreshDailyStatus()
+        isDailyMode = true
+        screen = .playing
+        sceneController.applyChapterTheme(dailyChapter)
+        sceneController.setPresentationMode(.gameplay, animated: true)
+        startDailyVault(animatedDoorClose: false)
+        if !UserDefaults.standard.bool(forKey: hasSeenGuideKey) {
+            showHowToPlay = true
+        }
+    }
+
+    func enterLevels() {
+        haptics.playUIClick()
+        stopTimer()
+        stopTargetRumble()
+        selectedChapterTab = VaultChapter.forLevel(highestUnlockedLevel)
+        screen = .levels
+        sceneController.applyChapterTheme(selectedChapterTab)
+        sceneController.setPresentationMode(.menuHero, animated: true)
+    }
+
+    func selectChapterTab(_ chapter: VaultChapter) {
+        haptics.playUIClick()
+        selectedChapterTab = chapter
+        sceneController.applyChapterTheme(chapter)
+    }
+
+    func enterTrophies() {
+        haptics.playUIClick()
+        stopTimer()
+        stopTargetRumble()
+        screen = .trophies
+        sceneController.applyChapterTheme(VaultChapter.forLevel(highestUnlockedLevel))
+        let initial = LootItem.allCases.first(where: { discoveredLoot.contains($0) }) ?? .goldenDuck
+        selectTrophyInGallery(initial, animated: true)
+    }
+
+    func selectTrophyInGallery(_ item: LootItem, animated: Bool = true) {
+        haptics.playUIClick()
+        trophyInspectItem = item
+        if discoveredLoot.contains(item) {
+            sceneController.setLoot(item, animatedSwap: animated)
+            sceneController.setPresentationMode(.trophiesOpen, animated: animated)
+        } else {
+            sceneController.setPresentationMode(.trophiesLocked, animated: animated)
+        }
+    }
+
+    func returnToMenu() {
+        haptics.playUIClick()
+        stopTimer()
+        stopTargetRumble()
+        showSettings = false
+        showHowToPlay = false
+        refreshDailyStatus()
+        dialAngleDegrees = 0.0
+        currentTick = 0
+        dialReadout.currentTick = 0
+        screen = .menu
+        sceneController.applyChapterTheme(VaultChapter.forLevel(highestUnlockedLevel))
+        sceneController.updateDialAngle(0.0)
+        sceneController.setPresentationMode(.menuHero, animated: true)
+    }
+
+    // MARK: - Settings & Localization
+
+    func setLanguage(_ newLang: AppLanguage) {
+        haptics.playUIClick()
+        language = newLang
+        UserDefaults.standard.set(newLang.rawValue, forKey: languageKey)
+    }
+
+    func toggleSettings() {
+        haptics.playUIClick()
+        if !showSettings {
+            stopTargetRumble()
+        }
+        showSettings.toggle()
     }
 
     func toggleMute() {
@@ -171,22 +305,154 @@ final class SafeGameEngine: ObservableObject {
 
     func resetVaultManually() {
         haptics.playUIClick()
-        startNewVault(animatedDoorClose: phase != .playing)
+        if isDailyMode {
+            startDailyVault(animatedDoorClose: phase != .playing)
+        } else {
+            let chapter = VaultChapter.forLevel(currentLevel)
+            buildCampaignRound(level: currentLevel, chapter: chapter, animatedDoorClose: phase != .playing)
+        }
     }
 
     func inspectLoot(_ item: LootItem) {
-        guard phase == .cracked, discoveredLoot.contains(item), item != currentLoot else { return }
+        guard screen == .playing, phase == .cracked, discoveredLoot.contains(item), item != currentLoot else { return }
         haptics.playUIClick()
         currentLoot = item
         isNewLootDiscovery = false
         sceneController.setLoot(item, animatedSwap: true)
     }
 
+    func copyDailyResult() {
+        haptics.playUIClick()
+        let triesStr = String(repeating: "♦", count: attemptsLeft) + String(repeating: "◇", count: max(0, maxAttemptsForRound - attemptsLeft))
+        let minutes = Int(elapsedTime) / 60
+        let seconds = Int(elapsedTime) % 60
+        let tenths = Int((elapsedTime * 10).truncatingRemainder(dividingBy: 10))
+        let timeStr = String(format: "%02d:%02d.%d", minutes, seconds, tenths)
+        let summary = """
+        SafeCracker Daily #\(dailyDayNumber) 🔒
+        ⏱ \(timeStr)  \(triesStr)  \(currentLoot.shareEmoji)
+        github.com/Valentin-Holovin/SafeCracker
+        """
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(summary, forType: .string)
+
+        copiedDailyShare = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { [weak self] in
+            self?.copiedDailyShare = false
+        }
+    }
+
+    // MARK: - Round Construction (1–5 Digits by Chapter!)
+
+    private func buildCampaignRound(level: Int, chapter: VaultChapter, animatedDoorClose: Bool) {
+        resetRoundState(maxAttempts: chapter.maxAttempts)
+
+        let count = chapter.pinCount
+        let ticks = VaultConfig.tickCount
+        var combo: [Int] = []
+        var dirs: [TurnDirection] = []
+
+        for idx in 0..<count {
+            let dir: TurnDirection = (idx % 2 == 0) ? .clockwise : .counterClockwise
+            dirs.append(dir)
+
+            var candidate = Int.random(in: 0..<ticks)
+            var tries = 0
+            while tries < 40 {
+                let prev = combo.last ?? currentTick
+                let dist = circularDistance(from: prev, to: candidate, total: ticks)
+                if dist >= 16 && !combo.contains(candidate) {
+                    break
+                }
+                candidate = Int.random(in: 0..<ticks)
+                tries += 1
+            }
+            combo.append(candidate)
+        }
+
+        combination = combo
+        directions = dirs
+
+        // Reward variety: prioritize undiscovered loot so players unlock all 4 dioramas smoothly
+        let undiscovered = LootItem.allCases.filter { !discoveredLoot.contains($0) }
+        if !undiscovered.isEmpty && (level == 1 || level % 2 == 0) {
+            currentLoot = undiscovered.first ?? .goldenDuck
+        } else {
+            let others = LootItem.allCases.filter { $0 != currentLoot }
+            currentLoot = others.randomElement() ?? .goldenDuck
+        }
+
+        prepareSceneForRound(animatedDoorClose: animatedDoorClose)
+    }
+
+    func startDailyVault(animatedDoorClose: Bool = true) {
+        isDailyMode = true
+        resetRoundState(maxAttempts: 3)
+
+        let spec = DailyVaultSeed.todaySpec()
+        dailyDayNumber = spec.dayNumber
+        dailyChapter = spec.chapter
+        combination = spec.combination
+        directions = [.clockwise, .counterClockwise, .clockwise]
+        currentLoot = spec.loot
+        sceneController.applyChapterTheme(spec.chapter)
+
+        prepareSceneForRound(animatedDoorClose: animatedDoorClose)
+    }
+
+    private func resetRoundState(maxAttempts: Int) {
+        stopTimer()
+        stopTargetRumble()
+        timerStarted = false
+        elapsedTime = 0.0
+        timerModel.elapsedTime = 0.0
+        phase = .playing
+        lockedCount = 0
+        maxAttemptsForRound = maxAttempts
+        attemptsLeft = maxAttempts
+        wrongDirectionWarning = false
+        wrongWayTicks = 0
+        engagedTargetZone = false
+        lastOnTargetTime = .distantPast
+        isNewLootDiscovery = false
+        copiedDailyShare = false
+        flash = .none
+        dialAngleDegrees = 0.0
+        currentTick = 0
+        dialReadout.currentTick = 0
+        forcePressure = 0.0
+        dialReadout.forcePressure = 0.0
+    }
+
+    private func prepareSceneForRound(animatedDoorClose: Bool) {
+        sceneController.setLoot(currentLoot)
+        sceneController.setDoorOpen(false, animated: animatedDoorClose)
+        sceneController.updateDialAngle(0.0)
+        sceneController.updateBezelFeedback(.none)
+        sceneController.updateForcePressure(0.0)
+        syncTickFromAngle(triggerFeedback: false, deltaDegrees: 0)
+    }
+
+    private func refreshDailyStatus() {
+        let spec = DailyVaultSeed.todaySpec()
+        dailyDayNumber = spec.dayNumber
+        dailyChapter = spec.chapter
+        dailyCompletedToday = (UserDefaults.standard.string(forKey: dailyCompletedDateKey) == spec.dateKey)
+    }
+
     // MARK: - Dial Rotation & Pure-Vibration Navigation (100% Public App Store SDK)
 
-    /// Rotates the dial by `deltaDegrees` while playing, or spins the 3D treasure turntable when cracked!
     func rotateDial(byDegrees deltaDegrees: Double) {
-        guard !showHowToPlay, abs(deltaDegrees) > 0.001 else { return }
+        guard !showHowToPlay, !showSettings, abs(deltaDegrees) > 0.001 else { return }
+
+        if screen == .trophies {
+            if discoveredLoot.contains(trophyInspectItem) {
+                sceneController.rotateLootTurntable(byRadians: CGFloat(deltaDegrees * .pi / 180.0))
+            }
+            return
+        }
+
+        guard screen == .playing else { return }
 
         if phase == .cracked {
             sceneController.rotateLootTurntable(byRadians: CGFloat(deltaDegrees * .pi / 180.0))
@@ -204,19 +470,23 @@ final class SafeGameEngine: ObservableObject {
     }
 
     func nudgeByTicks(_ ticks: Int) {
+        guard screen == .playing else { return }
         let degreesPerTick = 360.0 / Double(VaultConfig.tickCount)
         rotateDial(byDegrees: Double(ticks) * degreesPerTick)
     }
 
     func updateForcePressure(_ pressure: Double) {
-        guard phase == .playing else {
+        guard screen == .playing, phase == .playing, !showHowToPlay, !showSettings else {
             if forcePressure != 0 {
                 forcePressure = 0
+                dialReadout.forcePressure = 0
                 sceneController.updateForcePressure(0)
             }
             return
         }
+        guard abs(pressure - forcePressure) > 0.008 || (pressure == 0 && forcePressure != 0) else { return }
         forcePressure = pressure
+        dialReadout.forcePressure = pressure
         sceneController.updateForcePressure(pressure)
     }
 
@@ -229,6 +499,7 @@ final class SafeGameEngine: ObservableObject {
         guard newTick != currentTick else { return }
         let prevTick = currentTick
         currentTick = newTick
+        dialReadout.currentTick = newTick
 
         guard triggerFeedback, let target = activeTarget else {
             stopTargetRumble()
@@ -252,7 +523,6 @@ final class SafeGameEngine: ObservableObject {
                 engagedTargetZone = true
             }
         } else {
-            // Allow gentle micro-nudging back within ±5 ticks after passing the pin
             if dist > 5 {
                 engagedTargetZone = false
                 wrongWayTicks += 1
@@ -265,7 +535,6 @@ final class SafeGameEngine: ObservableObject {
         let now = Date()
         let canPlayUniformClick = now.timeIntervalSince(lastTickTime) >= 0.018
 
-        // Case A: Landed directly on the secret digit -> start unmistakable 31 Hz continuous rumble!
         if newTick == target && (matchesRequiredDirection || engagedTargetZone) {
             lastTickTime = now
             lastOnTargetTime = now
@@ -275,10 +544,8 @@ final class SafeGameEngine: ObservableObject {
             return
         }
 
-        // Moved off the exact digit -> immediately return to dead silence!
         stopTargetRumble()
 
-        // Case B: Fast spin swept right over the secret digit -> fire unmistakable burst so you feel it!
         if sweptTarget && (matchesRequiredDirection || engagedTargetZone) {
             lastTickTime = now
             haptics.playTargetSweepImpact()
@@ -289,7 +556,6 @@ final class SafeGameEngine: ObservableObject {
         guard canPlayUniformClick else { return }
         lastTickTime = now
 
-        // Case C: Spinning the wrong direction -> subtle dry ratchet tells your hand to reverse
         if wrongDirectionWarning && !matchesRequiredDirection {
             if wrongWayTicks % 4 == 0 {
                 haptics.playWrongDirectionRatchet()
@@ -298,14 +564,10 @@ final class SafeGameEngine: ObservableObject {
             return
         }
 
-        // Case D: Maximum Contrast — Pure Silence vs Target!
-        // - Non-matching positions (>2 ticks away): 100% SILENT on the trackpad (glass-smooth!)
-        // - Immediate 1..2 tick approach: single subtle tick so you know to slow down
         if dist <= 2 && (matchesRequiredDirection || engagedTargetZone) {
             haptics.playApproachTick(distance: dist)
             sound.playDialTick()
         } else {
-            // Uniform quiet audio tick only (zero trackpad vibration!)
             sound.playDialTick()
         }
     }
@@ -313,17 +575,15 @@ final class SafeGameEngine: ObservableObject {
     // MARK: - Pin Locking
 
     func attemptLock() {
-        guard phase == .playing, !showHowToPlay, let target = activeTarget else { return }
+        guard screen == .playing, phase == .playing, !showHowToPlay, !showSettings, let target = activeTarget else { return }
         if !timerStarted {
             startTimer()
         }
 
-        // Refresh on-target timestamp while actively rumbling on target
         if isRumblingOnTarget && currentTick == target {
             lastOnTargetTime = Date()
         }
 
-        // Accept exact hit, OR 140ms anti-slip grace if fingertip wiggled ±1 tick in the instant of pressing
         let dist = circularDistance(from: currentTick, to: target, total: VaultConfig.tickCount)
         let recentlyOnTarget = Date().timeIntervalSince(lastOnTargetTime) <= 0.14 && dist <= 1
 
@@ -352,12 +612,18 @@ final class SafeGameEngine: ObservableObject {
             if attemptsLeft == 0 {
                 stopTimer()
                 stopTargetRumble()
+                currentStreak = 0
+                saveStats()
                 phase = .failed
             }
         }
     }
 
     private func triggerVaultCrackSuccess() {
+        if timerStarted {
+            elapsedTime = Date().timeIntervalSince(roundStartDate)
+            timerModel.elapsedTime = elapsedTime
+        }
         stopTimer()
         stopTargetRumble()
         phase = .unlocking
@@ -367,8 +633,28 @@ final class SafeGameEngine: ObservableObject {
         sceneController.setDoorOpen(true, animated: true)
 
         vaultsCracked += 1
+        currentStreak += 1
         isNewLootDiscovery = !discoveredLoot.contains(currentLoot)
         discoveredLoot.insert(currentLoot)
+
+        if isDailyMode {
+            let spec = DailyVaultSeed.todaySpec()
+            UserDefaults.standard.set(spec.dateKey, forKey: dailyCompletedDateKey)
+            dailyCompletedToday = true
+        } else {
+            completedLevels.insert(currentLevel)
+            if currentLevel >= highestUnlockedLevel && highestUnlockedLevel < VaultConfig.totalLevels {
+                highestUnlockedLevel = currentLevel + 1
+            }
+            if let prev = levelBestTimes[currentLevel] {
+                if elapsedTime < prev {
+                    levelBestTimes[currentLevel] = elapsedTime
+                }
+            } else {
+                levelBestTimes[currentLevel] = elapsedTime
+            }
+        }
+
         if let prevBest = bestTime {
             if elapsedTime < prevBest {
                 bestTime = elapsedTime
@@ -379,7 +665,7 @@ final class SafeGameEngine: ObservableObject {
         saveStats()
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.72) { [weak self] in
-            guard let self, self.phase == .unlocking else { return }
+            guard let self, self.screen == .playing, self.phase == .unlocking else { return }
             self.phase = .cracked
         }
     }
@@ -419,14 +705,20 @@ final class SafeGameEngine: ObservableObject {
 
     private func startTimer() {
         timerStarted = true
-        let startDate = Date().addingTimeInterval(-elapsedTime)
+        roundStartDate = Date().addingTimeInterval(-elapsedTime)
+        let startDate = roundStartDate
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+        // 10 Hz matches the 0.1s display precision with zero wasted main-thread work!
+        let t = Timer.scheduledTimer(withTimeInterval: 0.10, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self, self.phase == .playing else { return }
-                self.elapsedTime = Date().timeIntervalSince(startDate)
+                guard let self, self.screen == .playing, self.phase == .playing else { return }
+                let nowElapsed = Date().timeIntervalSince(startDate)
+                self.elapsedTime = nowElapsed
+                self.timerModel.elapsedTime = nowElapsed
             }
         }
+        t.tolerance = 0.015
+        timer = t
     }
 
     private func stopTimer() {
@@ -441,15 +733,48 @@ final class SafeGameEngine: ObservableObject {
 
     private func loadStats() {
         vaultsCracked = UserDefaults.standard.integer(forKey: vaultsCrackedKey)
+        currentStreak = UserDefaults.standard.integer(forKey: streakKey)
+        isMuted = UserDefaults.standard.bool(forKey: mutedKey)
+        isPinnedOnTop = UserDefaults.standard.bool(forKey: pinnedKey)
+
+        let savedHighest = UserDefaults.standard.integer(forKey: highestLevelKey)
+        highestUnlockedLevel = max(1, min(VaultConfig.totalLevels, savedHighest == 0 ? 1 : savedHighest))
+
+        if let savedCompleted = UserDefaults.standard.array(forKey: completedLevelsKey) as? [Int] {
+            completedLevels = Set(savedCompleted)
+        }
+        if let savedTimes = UserDefaults.standard.dictionary(forKey: levelBestTimesKey) as? [String: TimeInterval] {
+            var dict: [Int: TimeInterval] = [:]
+            for (k, v) in savedTimes {
+                if let lv = Int(k) { dict[lv] = v }
+            }
+            levelBestTimes = dict
+        }
+
         let savedBest = UserDefaults.standard.double(forKey: bestTimeKey)
         bestTime = savedBest > 0 ? savedBest : nil
+
         if let rawList = UserDefaults.standard.stringArray(forKey: discoveredLootKey) {
             discoveredLoot = Set(rawList.compactMap { LootItem(rawValue: $0) })
+        }
+        if let langRaw = UserDefaults.standard.string(forKey: languageKey),
+           let savedLang = AppLanguage(rawValue: langRaw) {
+            language = savedLang
+        } else {
+            language = AppLanguage.systemDefault()
         }
     }
 
     private func saveStats() {
         UserDefaults.standard.set(vaultsCracked, forKey: vaultsCrackedKey)
+        UserDefaults.standard.set(currentStreak, forKey: streakKey)
+        UserDefaults.standard.set(highestUnlockedLevel, forKey: highestLevelKey)
+        UserDefaults.standard.set(Array(completedLevels), forKey: completedLevelsKey)
+        var timeRaw: [String: TimeInterval] = [:]
+        for (k, v) in levelBestTimes {
+            timeRaw[String(k)] = v
+        }
+        UserDefaults.standard.set(timeRaw, forKey: levelBestTimesKey)
         if let bestTime {
             UserDefaults.standard.set(bestTime, forKey: bestTimeKey)
         }

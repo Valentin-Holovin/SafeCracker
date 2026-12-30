@@ -49,6 +49,8 @@ struct LowPolyBackdropView: View {
                 }
             }
         }
+        // Rasterize static low-poly geometric mesh once into a Metal layer!
+        .drawingGroup(opaque: false)
         .allowsHitTesting(false)
     }
 }
@@ -109,11 +111,47 @@ struct TumblerTileView: View {
     let direction: TurnDirection
     let isLocked: Bool
     let isActive: Bool
+    let totalPins: Int
+    let accentColor: Color
+
+    private var tileWidth: CGFloat {
+        switch totalPins {
+        case 1: return 98
+        case 2: return 92
+        case 3: return 88
+        case 4: return 76
+        default: return 64
+        }
+    }
+
+    private var tileHeight: CGFloat {
+        switch totalPins {
+        case 1...3: return 72
+        case 4: return 66
+        default: return 60
+        }
+    }
+
+    private var cutSize: CGFloat {
+        switch totalPins {
+        case 1...3: return 10
+        case 4: return 8
+        default: return 7
+        }
+    }
+
+    private var digitFontSize: CGFloat {
+        switch totalPins {
+        case 1...3: return 27
+        case 4: return 23
+        default: return 20
+        }
+    }
 
     var body: some View {
         ZStack {
             // Base faceted tile
-            CutCornerShape(cut: 10)
+            CutCornerShape(cut: cutSize)
                 .fill(
                     isLocked
                         ? LinearGradient(
@@ -135,7 +173,7 @@ struct TumblerTileView: View {
                         )
                 )
                 .overlay(
-                    CutCornerShape(cut: 10)
+                    CutCornerShape(cut: cutSize)
                         .fill(
                             LinearGradient(
                                 colors: [Color.white.opacity(isLocked ? 0.28 : 0.09), Color.clear],
@@ -145,12 +183,12 @@ struct TumblerTileView: View {
                         )
                 )
                 .overlay(
-                    CutCornerShape(cut: 10)
+                    CutCornerShape(cut: cutSize)
                         .strokeBorder(
                             isLocked
                                 ? Color(red: 1.0, green: 0.92, blue: 0.62).opacity(0.9)
                                 : (isActive
-                                    ? Color(red: 0.98, green: 0.76, blue: 0.28).opacity(0.95)
+                                    ? accentColor.opacity(0.95)
                                     : Color.white.opacity(0.12)),
                             lineWidth: isActive ? 2.0 : 1.2
                         )
@@ -158,33 +196,32 @@ struct TumblerTileView: View {
                 .shadow(
                     color: isLocked
                         ? Color(red: 0.96, green: 0.72, blue: 0.20).opacity(0.35)
-                        : (isActive ? Color(red: 0.96, green: 0.72, blue: 0.20).opacity(0.28) : .clear),
-                    radius: isActive || isLocked ? 12 : 0
+                        : (isActive ? accentColor.opacity(0.28) : .clear),
+                    radius: isActive || isLocked ? 11 : 0
                 )
 
-            VStack(spacing: 2) {
-                // Top step header: emerald status gem + direction indicator
+            VStack(spacing: totalPins >= 5 ? 1 : 2) {
                 HStack(spacing: 4) {
                     DiamondShape()
                         .fill(
                             isLocked
                                 ? Color(red: 0.16, green: 0.96, blue: 0.60)
-                                : (isActive ? Color(red: 0.98, green: 0.76, blue: 0.28) : Color.white.opacity(0.18))
+                                : (isActive ? accentColor : Color.white.opacity(0.18))
                         )
-                        .frame(width: 8, height: 8)
+                        .frame(width: totalPins >= 5 ? 6.5 : 8, height: totalPins >= 5 ? 6.5 : 8)
                         .shadow(color: isLocked ? Color(red: 0.18, green: 0.96, blue: 0.60).opacity(0.9) : .clear, radius: 4)
 
                     Image(systemName: direction.symbol)
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.system(size: totalPins >= 5 ? 8 : 9, weight: .bold))
                         .foregroundStyle(
                             isLocked
                                 ? Color(red: 0.14, green: 0.16, blue: 0.20).opacity(0.70)
-                                : (isActive ? Color(red: 0.98, green: 0.80, blue: 0.36) : Color.white.opacity(0.32))
+                                : (isActive ? accentColor : Color.white.opacity(0.32))
                         )
                 }
 
                 Text(isLocked ? String(format: "%02d", value) : "??")
-                    .font(.system(size: 27, weight: .heavy, design: .monospaced))
+                    .font(.system(size: digitFontSize, weight: .heavy, design: .monospaced))
                     .foregroundStyle(
                         isLocked
                             ? Color(red: 0.10, green: 0.12, blue: 0.17)
@@ -193,10 +230,47 @@ struct TumblerTileView: View {
             }
             .padding(.top, 2)
         }
-        .frame(width: 88, height: 72)
+        .frame(width: tileWidth, height: tileHeight)
         .scaleEffect(isLocked ? 1.03 : 1.0)
-        .animation(.spring(response: 0.28, dampingFraction: 0.62), value: isLocked)
-        .animation(.easeOut(duration: 0.2), value: isActive)
+        .animation(.easeOut(duration: 0.22), value: isLocked)
+        .animation(.easeOut(duration: 0.18), value: isActive)
+    }
+}
+
+/// Isolated center hub HUD so 60–120 Hz dial ticks & Force Touch pressure never redraw ContentView.
+struct CenterHubHUDView: View {
+    @ObservedObject var readout: DialReadoutModel
+
+    var body: some View {
+        ZStack {
+            ForcePressRingView(pressure: readout.forcePressure)
+            Text(String(format: "%02d", readout.currentTick))
+                .font(.system(size: 32, weight: .heavy, design: .monospaced))
+                .foregroundStyle(Color.white.opacity(0.95))
+                .shadow(color: Color.black.opacity(0.60), radius: 3, y: 1)
+                .scaleEffect(1.0 - readout.forcePressure * 0.08)
+                .offset(y: 1)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// Isolated 10 Hz timer readout so ticking seconds never invalidate the surrounding SwiftUI tree.
+struct LiveTimerTextView: View {
+    @ObservedObject var timerModel: TimerDisplayModel
+    let fontSize: CGFloat
+
+    var body: some View {
+        Text(Self.format(timerModel.elapsedTime))
+            .font(.system(size: fontSize, weight: .bold, design: .monospaced))
+            .foregroundStyle(Color.white.opacity(0.92))
+    }
+
+    static func format(_ t: TimeInterval) -> String {
+        let minutes = Int(t) / 60
+        let seconds = Int(t) % 60
+        let tenths = Int((t * 10).truncatingRemainder(dividingBy: 10))
+        return String(format: "%02d:%02d.%d", minutes, seconds, tenths)
     }
 }
 
@@ -222,11 +296,9 @@ struct ForcePressRingView: View {
                     style: StrokeStyle(lineWidth: 3.5, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
-                .shadow(color: Color(red: 0.98, green: 0.78, blue: 0.28).opacity(pressure * 0.65), radius: 6)
         }
         .frame(width: 96, height: 96)
         .opacity(pressure > 0.03 ? 1.0 : 0.0)
-        .animation(.easeOut(duration: 0.06), value: pressure)
     }
 }
 
@@ -261,7 +333,7 @@ struct AttemptCrystalView: View {
             .frame(width: 14, height: 14)
             .shadow(color: isLit ? Color(red: 1.0, green: 0.28, blue: 0.30).opacity(0.65) : .clear, radius: 5)
             .scaleEffect(isLit ? 1.0 : 0.84)
-            .animation(.spring(response: 0.25, dampingFraction: 0.65), value: isLit)
+            .animation(.easeOut(duration: 0.20), value: isLit)
     }
 }
 
@@ -337,111 +409,11 @@ struct FacetedGoldButton: View {
     }
 }
 
-/// Compact, crystal-clear visual onboarding guide shown on first launch or via the `?` button.
-struct HowToPlayOverlayView: View {
-    let onDismiss: () -> Void
-
-    var body: some View {
-        ZStack {
-            Color(red: 0.05, green: 0.06, blue: 0.10)
-                .opacity(0.80)
-                .ignoresSafeArea()
-                .onTapGesture { onDismiss() }
-
-            VStack(spacing: 16) {
-                VStack(spacing: 4) {
-                    Text("HOW TO CRACK THE VAULT")
-                        .font(.system(size: 15, weight: .black, design: .rounded))
-                        .tracking(1.5)
-                        .foregroundStyle(Color(red: 0.99, green: 0.82, blue: 0.34))
-
-                    Text("No visual hints — trust your trackpad vibration")
-                        .font(.system(size: 11.5, weight: .medium, design: .rounded))
-                        .foregroundStyle(Color.white.opacity(0.62))
-                }
-
-                VStack(alignment: .leading, spacing: 12) {
-                    guideRow(
-                        icon: "arrow.triangle.2.circlepath",
-                        tint: Color(red: 0.45, green: 0.78, blue: 1.0),
-                        title: "1. Spin in the shown direction",
-                        detail: "Trace circles on the trackpad or use 2-finger scroll (↻ → ↺ → ↻). Arrows ← → nudge by 1."
-                    )
-
-                    guideRow(
-                        icon: "waveform.path.ecg",
-                        tint: Color(red: 0.98, green: 0.78, blue: 0.26),
-                        title: "2. Feel the secret vibration",
-                        detail: "Wrong numbers are silent. A light tick warns 1–2 away, and the exact digit rumbles continuously."
-                    )
-
-                    guideRow(
-                        icon: "hand.tap.fill",
-                        tint: Color(red: 0.18, green: 0.94, blue: 0.62),
-                        title: "3. Lock all 3 pins",
-                        detail: "Deep-press Force Touch, click, or hit Space when you feel the rumble to open the vault."
-                    )
-                }
-                .padding(.vertical, 4)
-
-                FacetedGoldButton(
-                    title: "START CRACKING",
-                    tint: Color(red: 0.96, green: 0.74, blue: 0.26),
-                    action: onDismiss
-                )
-            }
-            .padding(22)
-            .frame(width: 368)
-            .background(
-                CutCornerShape(cut: 16)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.15, green: 0.18, blue: 0.26),
-                                Color(red: 0.10, green: 0.12, blue: 0.18)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-            )
-            .overlay(
-                CutCornerShape(cut: 16)
-                    .strokeBorder(Color(red: 0.98, green: 0.76, blue: 0.28).opacity(0.55), lineWidth: 1.5)
-            )
-            .shadow(color: Color.black.opacity(0.65), radius: 28, y: 12)
-        }
-    }
-
-    private func guideRow(icon: String, tint: Color, title: String, detail: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            ZStack {
-                CutCornerShape(cut: 6)
-                    .fill(tint.opacity(0.16))
-                    .overlay(CutCornerShape(cut: 6).strokeBorder(tint.opacity(0.45), lineWidth: 1))
-                Image(systemName: icon)
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(tint)
-            }
-            .frame(width: 34, height: 34)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 12.5, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color.white.opacity(0.95))
-                Text(detail)
-                    .font(.system(size: 11, weight: .regular, design: .rounded))
-                    .foregroundStyle(Color.white.opacity(0.62))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-}
-
 /// Compact 4-treasure collection strip displayed on Victory (click any discovered gem to inspect its 3D diorama!).
 struct LootCollectionBadgeRow: View {
     let discovered: Set<LootItem>
     let current: LootItem
+    let l10n: L10n
     let onSelect: (LootItem) -> Void
 
     var body: some View {
@@ -475,10 +447,10 @@ struct LootCollectionBadgeRow: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .help(isFound ? "Inspect \(item.title)" : "Undiscovered Treasure")
+                .help(isFound ? l10n.lootTitle(item) : l10n.lockedTreasureTitle)
             }
 
-            Text("\(discovered.count)/\(LootItem.allCases.count) TREASURES")
+            Text("\(discovered.count)/\(LootItem.allCases.count) \(l10n.treasuresWord)")
                 .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                 .foregroundStyle(Color.white.opacity(0.56))
                 .padding(.leading, 4)

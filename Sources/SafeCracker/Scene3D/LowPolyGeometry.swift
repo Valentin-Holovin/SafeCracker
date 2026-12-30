@@ -945,14 +945,28 @@ enum LowPolyGeometry {
 
     // MARK: - Procedural Studio Reflection Environment (Makes PBR Low-Poly Metal Pop!)
 
-    static func makeStudioEnvironmentImage() -> NSImage {
-        let size = CGSize(width: 512, height: 256)
-        let image = NSImage(size: size)
-        image.lockFocus()
-        guard let ctx = NSGraphicsContext.current?.cgContext else {
-            image.unlockFocus()
-            return image
+    static func makeStudioEnvironmentImage() -> CGImage? {
+        let width = 512
+        let height = 256
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: width,
+            pixelsHigh: height,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ), let nsCtx = NSGraphicsContext(bitmapImageRep: rep) else {
+            return nil
         }
+
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = nsCtx
+        let ctx = nsCtx.cgContext
+        let size = CGSize(width: width, height: height)
 
         let cs = CGColorSpaceCreateDeviceRGB()
         // Vertical studio light gradient: cool softbox ceiling -> dark horizon -> warm brass floor bounce
@@ -980,21 +994,34 @@ enum LowPolyGeometry {
         ctx.setFillColor(NSColor(red: 1.0, green: 0.82, blue: 0.46, alpha: 0.45).cgColor)
         ctx.fill(CGRect(x: 330, y: 95, width: 110, height: 34))
 
-        image.unlockFocus()
-        return image
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.cgImage
     }
 
-    // MARK: - High-DPI Procedural Dial Face
+    // MARK: - High-DPI Procedural Dial Face (Exact 1024x1024 CGImage — 4x Less VRAM on Retina!)
 
-    static func makeDialFaceImage(tickCount: Int = VaultConfig.tickCount) -> NSImage {
-        let size = CGSize(width: 1024, height: 1024)
-        let image = NSImage(size: size)
-        image.lockFocus()
-
-        guard let ctx = NSGraphicsContext.current?.cgContext else {
-            image.unlockFocus()
-            return image
+    static func makeDialFaceImage(tickCount: Int = VaultConfig.tickCount, chapter: VaultChapter = .classicBank) -> CGImage? {
+        let width = 1024
+        let height = 1024
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: width,
+            pixelsHigh: height,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ), let nsCtx = NSGraphicsContext(bitmapImageRep: rep) else {
+            return nil
         }
+
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = nsCtx
+        let ctx = nsCtx.cgContext
+        let size = CGSize(width: width, height: height)
 
         let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
         let radius = size.width * 0.49
@@ -1003,13 +1030,72 @@ enum LowPolyGeometry {
         ctx.addArc(center: center, radius: radius, startAngle: 0, endAngle: .pi * 2, clockwise: false)
         ctx.clip()
 
-        // Rich matte slate-obsidian radial dial face
-        let colors = [
-            NSColor(red: 0.19, green: 0.22, blue: 0.30, alpha: 1.0).cgColor,
-            NSColor(red: 0.12, green: 0.14, blue: 0.20, alpha: 1.0).cgColor,
-            NSColor(red: 0.08, green: 0.10, blue: 0.15, alpha: 1.0).cgColor
-        ] as CFArray
-        if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0.0, 0.72, 1.0]) {
+        let bgPalette: [CGColor]
+        let ringColor: CGColor
+        let majorTickCol: CGColor
+        let mediumTickCol: CGColor
+        let zeroColor: NSColor
+        let labelColor: NSColor
+
+        switch chapter {
+        case .classicBank:
+            bgPalette = [
+                NSColor(red: 0.19, green: 0.22, blue: 0.30, alpha: 1.0).cgColor,
+                NSColor(red: 0.12, green: 0.14, blue: 0.20, alpha: 1.0).cgColor,
+                NSColor(red: 0.08, green: 0.10, blue: 0.15, alpha: 1.0).cgColor
+            ]
+            ringColor = NSColor(red: 0.98, green: 0.77, blue: 0.28, alpha: 0.85).cgColor
+            majorTickCol = NSColor(red: 0.99, green: 0.82, blue: 0.38, alpha: 0.98).cgColor
+            mediumTickCol = NSColor(red: 0.94, green: 0.84, blue: 0.58, alpha: 0.72).cgColor
+            zeroColor = NSColor(red: 1.0, green: 0.84, blue: 0.36, alpha: 1.0)
+            labelColor = NSColor(white: 0.94, alpha: 0.94)
+        case .obsidianStealth:
+            bgPalette = [
+                NSColor(red: 0.12, green: 0.13, blue: 0.16, alpha: 1.0).cgColor,
+                NSColor(red: 0.07, green: 0.08, blue: 0.10, alpha: 1.0).cgColor,
+                NSColor(red: 0.04, green: 0.04, blue: 0.06, alpha: 1.0).cgColor
+            ]
+            ringColor = NSColor(red: 0.74, green: 0.80, blue: 0.90, alpha: 0.76).cgColor
+            majorTickCol = NSColor(red: 0.84, green: 0.88, blue: 0.96, alpha: 0.94).cgColor
+            mediumTickCol = NSColor(white: 0.65, alpha: 0.60).cgColor
+            zeroColor = NSColor(red: 1.0, green: 0.42, blue: 0.38, alpha: 1.0)
+            labelColor = NSColor(white: 0.88, alpha: 0.92)
+        case .cyberVault:
+            bgPalette = [
+                NSColor(red: 0.08, green: 0.16, blue: 0.22, alpha: 1.0).cgColor,
+                NSColor(red: 0.05, green: 0.09, blue: 0.14, alpha: 1.0).cgColor,
+                NSColor(red: 0.03, green: 0.05, blue: 0.09, alpha: 1.0).cgColor
+            ]
+            ringColor = NSColor(red: 0.16, green: 0.96, blue: 0.82, alpha: 0.90).cgColor
+            majorTickCol = NSColor(red: 0.22, green: 0.98, blue: 0.86, alpha: 0.98).cgColor
+            mediumTickCol = NSColor(red: 0.30, green: 0.78, blue: 0.95, alpha: 0.70).cgColor
+            zeroColor = NSColor(red: 0.22, green: 0.98, blue: 0.86, alpha: 1.0)
+            labelColor = NSColor(red: 0.84, green: 0.98, blue: 1.0, alpha: 0.94)
+        case .royalTreasury:
+            bgPalette = [
+                NSColor(red: 0.28, green: 0.10, blue: 0.14, alpha: 1.0).cgColor,
+                NSColor(red: 0.18, green: 0.06, blue: 0.09, alpha: 1.0).cgColor,
+                NSColor(red: 0.11, green: 0.04, blue: 0.06, alpha: 1.0).cgColor
+            ]
+            ringColor = NSColor(red: 1.0, green: 0.84, blue: 0.34, alpha: 0.94).cgColor
+            majorTickCol = NSColor(red: 1.0, green: 0.86, blue: 0.38, alpha: 0.98).cgColor
+            mediumTickCol = NSColor(red: 0.94, green: 0.74, blue: 0.34, alpha: 0.74).cgColor
+            zeroColor = NSColor(red: 1.0, green: 0.90, blue: 0.45, alpha: 1.0)
+            labelColor = NSColor(red: 1.0, green: 0.93, blue: 0.78, alpha: 0.95)
+        case .grandMaster:
+            bgPalette = [
+                NSColor(red: 0.07, green: 0.20, blue: 0.15, alpha: 1.0).cgColor,
+                NSColor(red: 0.04, green: 0.12, blue: 0.10, alpha: 1.0).cgColor,
+                NSColor(red: 0.02, green: 0.06, blue: 0.05, alpha: 1.0).cgColor
+            ]
+            ringColor = NSColor(red: 0.20, green: 0.96, blue: 0.60, alpha: 0.92).cgColor
+            majorTickCol = NSColor(red: 0.99, green: 0.84, blue: 0.36, alpha: 0.98).cgColor
+            mediumTickCol = NSColor(red: 0.26, green: 0.88, blue: 0.58, alpha: 0.74).cgColor
+            zeroColor = NSColor(red: 0.22, green: 0.98, blue: 0.62, alpha: 1.0)
+            labelColor = NSColor(red: 0.92, green: 1.0, blue: 0.94, alpha: 0.95)
+        }
+
+        if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: bgPalette as CFArray, locations: [0.0, 0.72, 1.0]) {
             ctx.drawRadialGradient(gradient, startCenter: center, startRadius: 40, endCenter: center, endRadius: radius, options: [.drawsAfterEndLocation])
         }
 
@@ -1028,7 +1114,7 @@ enum LowPolyGeometry {
         }
 
         // Precision machined concentric track rings
-        ctx.setStrokeColor(NSColor(red: 0.98, green: 0.77, blue: 0.28, alpha: 0.85).cgColor)
+        ctx.setStrokeColor(ringColor)
         ctx.setLineWidth(6)
         ctx.addArc(center: center, radius: radius * 0.935, startAngle: 0, endAngle: .pi * 2, clockwise: false)
         ctx.strokePath()
@@ -1038,7 +1124,7 @@ enum LowPolyGeometry {
         ctx.addArc(center: center, radius: radius * 0.765, startAngle: 0, endAngle: .pi * 2, clockwise: false)
         ctx.strokePath()
 
-        ctx.setStrokeColor(NSColor(red: 0.96, green: 0.74, blue: 0.26, alpha: 0.22).cgColor)
+        ctx.setStrokeColor(ringColor.copy(alpha: 0.25) ?? ringColor)
         ctx.setLineWidth(2.5)
         ctx.addArc(center: center, radius: radius * 0.565, startAngle: 0, endAngle: .pi * 2, clockwise: false)
         ctx.strokePath()
@@ -1058,15 +1144,15 @@ enum LowPolyGeometry {
                 lineWidth = 7.2
                 strokeColor = i == 0
                     ? NSColor(red: 1.0, green: 0.42, blue: 0.34, alpha: 1.0).cgColor
-                    : NSColor(red: 0.99, green: 0.82, blue: 0.38, alpha: 0.98).cgColor
+                    : majorTickCol
             } else if isMedium {
                 innerR = radius * 0.82
                 lineWidth = 4.2
-                strokeColor = NSColor(red: 0.94, green: 0.84, blue: 0.58, alpha: 0.72).cgColor
+                strokeColor = mediumTickCol
             } else {
                 innerR = radius * 0.855
                 lineWidth = 2.4
-                strokeColor = NSColor(white: 0.86, alpha: 0.34).cgColor
+                strokeColor = NSColor(white: 0.86, alpha: 0.32).cgColor
             }
 
             let p0 = CGPoint(x: center.x + cos(angle) * innerR, y: center.y + sin(angle) * innerR)
@@ -1087,9 +1173,7 @@ enum LowPolyGeometry {
                 let font = NSFont.monospacedSystemFont(ofSize: 40, weight: .heavy)
                 let attrs: [NSAttributedString.Key: Any] = [
                     .font: font,
-                    .foregroundColor: i == 0
-                        ? NSColor(red: 1.0, green: 0.84, blue: 0.36, alpha: 1.0)
-                        : NSColor(white: 0.94, alpha: 0.94)
+                    .foregroundColor: i == 0 ? zeroColor : labelColor
                 ]
                 let textSize = str.size(withAttributes: attrs)
                 ctx.saveGState()
@@ -1100,7 +1184,7 @@ enum LowPolyGeometry {
             }
         }
 
-        image.unlockFocus()
-        return image
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.cgImage
     }
 }
