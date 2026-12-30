@@ -68,12 +68,17 @@ final class VaultSceneController {
     private let lampBulbNode = SCNNode()
 
     // Caches to eliminate runtime allocations, shader hitches & texture re-uploads (locked 60 FPS!)
+    private struct DialMaterialKey: Hashable {
+        let chapter: VaultChapter
+        let blind: Bool
+    }
     private var chapterRigs: [VaultChapter: ChapterVaultRig] = [:]
-    private var dialMaterialCache: [VaultChapter: SCNMaterial] = [:]
+    private var dialMaterialCache: [DialMaterialKey: SCNMaterial] = [:]
     private var cachedLootPrototypes: [LootItem: SCNNode] = [:]
     private var didWarmUpGPU = false
 
     private var currentChapter: VaultChapter = .classicBank
+    private var isBlindDial: Bool = false
     private var currentMode: PresentationMode = .menuHero
     private var isDoorOpen = false
     private var lootInspectYaw: CGFloat = 0.0
@@ -366,7 +371,7 @@ final class VaultSceneController {
         dialAssemblyNode.addChildNode(dialBacking)
 
         let facePlane = SCNPlane(width: 2.08, height: 2.08)
-        facePlane.materials = [cachedDialMaterial(for: .classicBank)]
+        facePlane.materials = [cachedDialMaterial(for: .classicBank, blind: false)]
         dialFaceNode.geometry = facePlane
         dialFaceNode.position = SCNVector3(0, 0, 0.07)
         dialAssemblyNode.addChildNode(dialFaceNode)
@@ -900,8 +905,9 @@ final class VaultSceneController {
 
     // MARK: - Caches, GPU Shader Pre-Warm & Culling
 
-    private func cachedDialMaterial(for chapter: VaultChapter) -> SCNMaterial {
-        if let existing = dialMaterialCache[chapter] {
+    private func cachedDialMaterial(for chapter: VaultChapter, blind: Bool) -> SCNMaterial {
+        let key = DialMaterialKey(chapter: chapter, blind: blind)
+        if let existing = dialMaterialCache[key] {
             return existing
         }
         let mat = SCNMaterial()
@@ -910,9 +916,18 @@ final class VaultSceneController {
         mat.roughness.contents = 0.52
         mat.diffuse.mipFilter = .linear
         mat.diffuse.maxAnisotropy = 4
-        mat.diffuse.contents = LowPolyGeometry.makeDialFaceImage(chapter: chapter)
-        dialMaterialCache[chapter] = mat
+        mat.diffuse.contents = LowPolyGeometry.makeDialFaceImage(chapter: chapter, hideNumbers: blind)
+        dialMaterialCache[key] = mat
         return mat
+    }
+
+    func setBlindDial(_ blind: Bool) {
+        guard blind != isBlindDial else { return }
+        isBlindDial = blind
+        SCNTransaction.begin()
+        SCNTransaction.disableActions = true
+        dialFaceNode.geometry?.materials = [cachedDialMaterial(for: currentChapter, blind: blind)]
+        SCNTransaction.commit()
     }
 
     private func cachedLootNode(for item: LootItem) -> SCNNode {
@@ -942,7 +957,8 @@ final class VaultSceneController {
             let rig = cachedRig(for: chapter)
             objectsToPrepare.append(rig.bodyNode)
             objectsToPrepare.append(rig.doorNode)
-            objectsToPrepare.append(cachedDialMaterial(for: chapter))
+            objectsToPrepare.append(cachedDialMaterial(for: chapter, blind: false))
+            objectsToPrepare.append(cachedDialMaterial(for: chapter, blind: true))
         }
         for loot in LootItem.allCases {
             objectsToPrepare.append(cachedLootNode(for: loot))
@@ -1031,7 +1047,7 @@ final class VaultSceneController {
         hubOuterNode.geometry?.firstMaterial?.diffuse.contents = rig.hubOuterColor
         hubBrassRimNode.geometry?.firstMaterial?.diffuse.contents = rig.hubRimColor
         pointerNode.geometry?.firstMaterial?.diffuse.contents = rig.pointerColor
-        dialFaceNode.geometry?.materials = [cachedDialMaterial(for: chapter)]
+        dialFaceNode.geometry?.materials = [cachedDialMaterial(for: chapter, blind: isBlindDial)]
 
         positionBolts(retracted: isDoorOpen, animated: false)
         SCNTransaction.commit()

@@ -554,6 +554,137 @@ struct L10n {
         }
     }
 
+    var noMistakesLabel: String {
+        switch lang {
+        case .en: return "NO MISTAKES"
+        case .ru: return "БЕЗ ОШИБОК"
+        case .uk: return "БЕЗ ПОМИЛОК"
+        case .es: return "SIN FALLOS"
+        case .de: return "FEHLERFREI"
+        case .fr: return "SANS ERREUR"
+        case .ja: return "ノーミス"
+        case .zh: return "零失误"
+        }
+    }
+
+    func speedStarLabel(_ seconds: Int) -> String {
+        switch lang {
+        case .en: return "≤ \(seconds)s"
+        case .ru: return "≤ \(seconds)с"
+        case .uk: return "≤ \(seconds)с"
+        case .es: return "≤ \(seconds)s"
+        case .de: return "≤ \(seconds)s"
+        case .fr: return "≤ \(seconds)s"
+        case .ja: return "\(seconds)秒以内"
+        case .zh: return "≤ \(seconds)秒"
+        }
+    }
+
+    var replayForStarsTooltip: String {
+        switch lang {
+        case .en: return "Replay level"
+        case .ru: return "Пройти заново"
+        case .uk: return "Пройти знову"
+        case .es: return "Repetir nivel"
+        case .de: return "Level wiederholen"
+        case .fr: return "Rejouer le niveau"
+        case .ja: return "もう一度挑戦"
+        case .zh: return "重玩本关"
+        }
+    }
+
+    // MARK: - Endless Mode (Levels 51+ ∞)
+    var endlessButton: String {
+        switch lang {
+        case .en: return "ENDLESS"
+        case .ru: return "БЕСКОНЕЧНО"
+        case .uk: return "НЕСКІНЧЕННО"
+        case .es: return "INFINITO"
+        case .de: return "ENDLOS"
+        case .fr: return "INFINI"
+        case .ja: return "エンドレス"
+        case .zh: return "无尽模式"
+        }
+    }
+
+    var endlessUnlockedNext: String {
+        switch lang {
+        case .en: return "ENDLESS LVL"
+        case .ru: return "БЕСКОН. УР."
+        case .uk: return "НЕСКІНЧ. РІВ."
+        case .es: return "NIVEL INF."
+        case .de: return "ENDLOS LVL"
+        case .fr: return "NIV. INFINI"
+        case .ja: return "エンドレス LV"
+        case .zh: return "无尽关卡"
+        }
+    }
+
+    var timeExpiredTitle: String {
+        switch lang {
+        case .en: return "TIME'S UP!"
+        case .ru: return "ВРЕМЯ ВЫШЛО!"
+        case .uk: return "ЧАС ВИЧЕРПАНО!"
+        case .es: return "¡TIEMPO AGOTADO!"
+        case .de: return "ZEIT ABGELAUFEN!"
+        case .fr: return "TEMPS ÉCOULÉ !"
+        case .ja: return "タイムアップ！"
+        case .zh: return "时间耗尽！"
+        }
+    }
+
+    func modifierLabel(_ mod: VaultModifier, timeLimit: TimeInterval? = nil) -> String {
+        switch (lang, mod) {
+        case (.en, .blindDial): return "BLIND DIAL"
+        case (.en, .alarmTimer): return "ALARM \(Int(timeLimit ?? 30))s"
+        case (.en, .oneShot): return "1 TRY ONLY"
+        case (.en, .noApproachTicks): return "PINPOINT"
+        case (.en, .decoyPin): return "DECOY PIN"
+
+        case (.ru, .blindDial): return "ВСЛЕПУЮ"
+        case (.ru, .alarmTimer): return "ТАЙМЕР \(Int(timeLimit ?? 30))с"
+        case (.ru, .oneShot): return "1 ПОПЫТКА"
+        case (.ru, .noApproachTicks): return "ЮВЕЛИРНО"
+        case (.ru, .decoyPin): return "ОБМАНКА"
+
+        case (.uk, .blindDial): return "НАОСЛІП"
+        case (.uk, .alarmTimer): return "ТАЙМЕР \(Int(timeLimit ?? 30))с"
+        case (.uk, .oneShot): return "1 СПРОБА"
+        case (.uk, .noApproachTicks): return "ЮВЕЛІРНО"
+        case (.uk, .decoyPin): return "ОБМАНКА"
+
+        case (.es, .blindDial): return "A CIEGAS"
+        case (.es, .alarmTimer): return "ALARMA \(Int(timeLimit ?? 30))s"
+        case (.es, .oneShot): return "1 INTENTO"
+        case (.es, .noApproachTicks): return "PRECISIÓN"
+        case (.es, .decoyPin): return "SEÑUELO"
+
+        case (.de, .blindDial): return "BLIND-MODUS"
+        case (.de, .alarmTimer): return "TIMER \(Int(timeLimit ?? 30))s"
+        case (.de, .oneShot): return "1 VERSUCH"
+        case (.de, .noApproachTicks): return "PRÄZISION"
+        case (.de, .decoyPin): return "FALLE"
+
+        case (.fr, .blindDial): return "À L'AVEUGLE"
+        case (.fr, .alarmTimer): return "CHRONO \(Int(timeLimit ?? 30))s"
+        case (.fr, .oneShot): return "1 ESSAI"
+        case (.fr, .noApproachTicks): return "PRÉCISION"
+        case (.fr, .decoyPin): return "LEURRE"
+
+        case (.ja, .blindDial): return "ブラインド"
+        case (.ja, .alarmTimer): return "制限 \(Int(timeLimit ?? 30))秒"
+        case (.ja, .oneShot): return "1回勝負"
+        case (.ja, .noApproachTicks): return "ピンポイント"
+        case (.ja, .decoyPin): return "ダミーピン"
+
+        case (.zh, .blindDial): return "盲开模式"
+        case (.zh, .alarmTimer): return "限时 \(Int(timeLimit ?? 30))秒"
+        case (.zh, .oneShot): return "仅1次机会"
+        case (.zh, .noApproachTicks): return "精准探测"
+        case (.zh, .decoyPin): return "干扰假锁"
+        }
+    }
+
     // MARK: - Regular & Rare Vault Rewards
     func lootTitle(_ item: LootItem) -> String {
         switch (lang, item) {

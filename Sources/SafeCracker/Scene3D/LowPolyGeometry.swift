@@ -1451,7 +1451,7 @@ enum LowPolyGeometry {
 
     // MARK: - High-DPI Procedural Dial Face (Exact 1024x1024 CGImage — 4x Less VRAM on Retina!)
 
-    static func makeDialFaceImage(tickCount: Int = VaultConfig.tickCount, chapter: VaultChapter = .classicBank) -> CGImage? {
+    static func makeDialFaceImage(tickCount: Int = VaultConfig.tickCount, chapter: VaultChapter = .classicBank, hideNumbers: Bool = false) -> CGImage? {
         let width = 1024
         let height = 1024
         guard let rep = NSBitmapImageRep(
@@ -1593,7 +1593,7 @@ enum LowPolyGeometry {
             if isMajor {
                 innerR = radius * 0.785
                 lineWidth = 7.2
-                strokeColor = i == 0
+                strokeColor = (i == 0 && !hideNumbers)
                     ? NSColor(red: 1.0, green: 0.42, blue: 0.34, alpha: 1.0).cgColor
                     : majorTickCol
             } else if isMedium {
@@ -1617,7 +1617,7 @@ enum LowPolyGeometry {
             ctx.setStrokeColor(strokeColor)
             ctx.strokePath()
 
-            if isMajor {
+            if isMajor && !hideNumbers {
                 let labelR = radius * 0.67
                 let textPos = CGPoint(x: center.x + cos(angle) * labelR, y: center.y + sin(angle) * labelR)
                 let str = "\(i)" as NSString

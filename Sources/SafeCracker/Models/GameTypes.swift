@@ -12,6 +12,8 @@ enum VaultConfig {
     static let tickCount: Int = 100      // 0...99
     static let totalLevels: Int = 50
     static let levelsPerChapter: Int = 10
+    static let maxStarsPerLevel: Int = 3
+    static let maxTotalStars: Int = totalLevels * maxStarsPerLevel // 150
     static let majorTickStep: Int = 10
     static let mediumTickStep: Int = 5
 }
@@ -124,6 +126,17 @@ enum VaultChapter: Int, CaseIterable, Identifiable {
         pinCount >= 4 ? 4 : 3
     }
 
+    /// Time threshold (in seconds) required to earn the speed star on this chapter's levels.
+    var speedStarTimeLimit: TimeInterval {
+        switch self {
+        case .classicBank: return 8.0      // 1 digit
+        case .obsidianStealth: return 15.0 // 2 digits
+        case .cyberVault: return 22.0      // 3 digits
+        case .royalTreasury: return 30.0   // 4 digits
+        case .grandMaster: return 38.0     // 5 digits
+        }
+    }
+
     var accentColor: Color {
         switch self {
         case .classicBank: return Color(red: 0.96, green: 0.74, blue: 0.26)
@@ -162,6 +175,114 @@ enum FeedbackFlash: Equatable {
     case none
     case lockSuccess
     case wrongAttempt
+}
+
+/// Gameplay mutators used on Endless Mode levels (51, 52, 53… ∞) so every vault feels fresh!
+enum VaultModifier: String, CaseIterable, Identifiable, Hashable {
+    case blindDial       // Dial numerals & center readout hidden — pure trackpad touch!
+    case alarmTimer      // Countdown timer before security alarm trips
+    case oneShot         // Only 1 attempt — zero room for error
+    case noApproachTicks // Approach warning tick at ±1 removed — pinpoint precision only
+    case decoyPin        // False mechanical click hidden on the dial to bait rushed locks
+
+    var id: String { rawValue }
+
+    var symbol: String {
+        switch self {
+        case .blindDial: return "eye.slash.fill"
+        case .alarmTimer: return "timer"
+        case .oneShot: return "exclamationmark.triangle.fill"
+        case .noApproachTicks: return "scope"
+        case .decoyPin: return "bolt.slash.fill"
+        }
+    }
+
+    var accentColor: Color {
+        switch self {
+        case .blindDial: return Color(red: 0.74, green: 0.50, blue: 1.0)
+        case .alarmTimer: return Color(red: 1.0, green: 0.62, blue: 0.24)
+        case .oneShot: return Color(red: 1.0, green: 0.34, blue: 0.38)
+        case .noApproachTicks: return Color(red: 0.30, green: 0.84, blue: 1.0)
+        case .decoyPin: return Color(red: 0.99, green: 0.80, blue: 0.28)
+        }
+    }
+}
+
+/// Deterministic procedural blueprint for any Endless Level (51, 52, 53… ∞).
+struct EndlessLevelSpec {
+    let level: Int
+    let chapter: VaultChapter
+    let pinCount: Int
+    let modifiers: [VaultModifier]
+    let timeLimitSeconds: TimeInterval?
+    let maxAttempts: Int
+    let isBossLevel: Bool
+
+    static func spec(forEndlessLevel level: Int) -> EndlessLevelSpec {
+        let clamped = max(VaultConfig.totalLevels + 1, level)
+        let step = clamped - VaultConfig.totalLevels // 1, 2, 3, ...
+
+        // Deterministic hash mixer so each level number (51, 52, …) has a consistent identity
+        var state = UInt64(clamped) &* 0x9E3779B97F4A7C15 ^ 0xBF58476D1CE4E5B9
+        func nextRand() -> UInt64 {
+            state &+= 0x9E3779B97F4A7C15
+            var z = state
+            z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
+            z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
+            return z ^ (z >> 31)
+        }
+
+        // Cycle cleanly through all 5 distinct 3D safe models!
+        let allChapters = VaultChapter.allCases
+        let chapter = allChapters[(step - 1) % allChapters.count]
+        let isBoss = (clamped % 5 == 0)
+
+        // Pin length scales smoothly: 3–4 pins early (51–55), 4–5 pins mid (56–65), 5 pins on bosses & 66+
+        let pinCount: Int
+        if isBoss || step >= 16 {
+            pinCount = 5
+        } else if step <= 5 {
+            pinCount = 3 + Int(nextRand() % 2) // 3 or 4
+        } else {
+            pinCount = 4 + Int(nextRand() % 2) // 4 or 5
+        }
+
+        // Pick 1 modifier on levels 51–59, and 2 non-conflicting modifiers on 60+ (or boss levels)!
+        let desiredModCount = (step >= 10 || isBoss) ? 2 : 1
+        var pool = VaultModifier.allCases
+        var chosen: [VaultModifier] = []
+
+        // Guarantee Blind Dial on first endless level (51) so player immediately feels the twist!
+        if step == 1 {
+            chosen.append(.blindDial)
+        } else {
+            while chosen.count < desiredModCount && !pool.isEmpty {
+                let idx = Int(nextRand() % UInt64(pool.count))
+                let pick = pool.remove(at: idx)
+                // Avoid stacking decoyPin + noApproachTicks simultaneously (keep tactile fairness!)
+                if pick == .decoyPin && chosen.contains(.noApproachTicks) { continue }
+                if pick == .noApproachTicks && chosen.contains(.decoyPin) { continue }
+                chosen.append(pick)
+            }
+        }
+
+        let hasTimer = chosen.contains(.alarmTimer)
+        let hasOneShot = chosen.contains(.oneShot)
+        // Fair countdown budget: ~8.5s per digit + 6s buffer (slightly tighter at very high levels)
+        let highLevelTrim = Double(min(6, step / 15))
+        let timeLimit: TimeInterval? = hasTimer ? max(18.0, Double(pinCount) * 8.5 + 6.0 - highLevelTrim) : nil
+        let maxAttempts = hasOneShot ? 1 : (pinCount >= 4 ? 4 : 3)
+
+        return EndlessLevelSpec(
+            level: clamped,
+            chapter: chapter,
+            pinCount: pinCount,
+            modifiers: chosen,
+            timeLimitSeconds: timeLimit,
+            maxAttempts: maxAttempts,
+            isBossLevel: isBoss
+        )
+    }
 }
 
 // MARK: - Deterministic Daily Vault Seed Generator

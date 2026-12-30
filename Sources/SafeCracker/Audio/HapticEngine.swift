@@ -69,6 +69,17 @@ final class HapticEngine {
         }
     }
 
+    /// Brief decoy double-click for the Endless 'Decoy Pin' modifier (stops immediately, unlike the true continuous rumble).
+    func playDecoyTick() {
+        lastRegularTickTime = CFAbsoluteTimeGetCurrent()
+        let gen = burstGeneration
+        performer.perform(.levelChange, performanceTime: .now)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.042) { [weak self] in
+            guard let self, self.burstGeneration == gen else { return }
+            self.performer.perform(.alignment, performanceTime: .now)
+        }
+    }
+
     /// Dry light double-click when spinning in the wrong direction.
     func playWrongDirectionRatchet() {
         performer.perform(.alignment, performanceTime: .now)

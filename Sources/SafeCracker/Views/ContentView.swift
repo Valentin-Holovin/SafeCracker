@@ -54,8 +54,14 @@ struct ContentView: View {
                         .transition(.opacity.combined(with: .move(edge: .top)))
 
                     directionBanner(l: l)
-                        .padding(.top, 11)
+                        .padding(.top, 10)
                         .transition(.opacity)
+
+                    if engine.isEndlessMode && !engine.activeModifiers.isEmpty {
+                        endlessModifiersRow(l: l)
+                            .padding(.top, 6)
+                            .transition(.opacity)
+                    }
                 }
 
                 // Single persistent live 3D SceneKit Vault Viewport across ALL screens!
@@ -65,7 +71,7 @@ struct ContentView: View {
                         .frame(height: viewportHeight)
 
                     if engine.screen == .playing && engine.phase == .playing {
-                        CenterHubHUDView(readout: engine.dialReadout)
+                        CenterHubHUDView(readout: engine.dialReadout, isBlind: engine.isBlindModeActive)
                             .transition(.opacity)
                     }
                 }
@@ -147,14 +153,14 @@ struct ContentView: View {
         HStack(spacing: 8) {
             switch engine.screen {
             case .menu:
-                // Cracked & Streak pill (matches approved concept!)
+                // Total Stars & Streak pill
                 HStack(spacing: 10) {
                     HStack(spacing: 4) {
                         Image(systemName: "star.fill")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.28))
-                        Text("\(engine.vaultsCracked)")
-                            .font(.system(size: 12, weight: .heavy, design: .monospaced))
+                        Text("\(engine.totalStarsEarned)/\(VaultConfig.maxTotalStars)")
+                            .font(.system(size: 11.5, weight: .heavy, design: .monospaced))
                             .foregroundStyle(Color.white.opacity(0.92))
                     }
                     HStack(spacing: 3) {
@@ -162,7 +168,7 @@ struct ContentView: View {
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(Color(red: 1.0, green: 0.48, blue: 0.22))
                         Text("\(engine.currentStreak)")
-                            .font(.system(size: 12, weight: .heavy, design: .monospaced))
+                            .font(.system(size: 11.5, weight: .heavy, design: .monospaced))
                             .foregroundStyle(Color.white.opacity(0.92))
                     }
                 }
@@ -196,6 +202,23 @@ struct ContentView: View {
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
                             .background(CutCornerShape(cut: 4).fill(Color(red: 0.18, green: 0.94, blue: 0.62)))
+                    } else if engine.isEndlessMode {
+                        let isBoss = engine.isCurrentLevelBoss
+                        let tint = isBoss ? Color(red: 0.99, green: 0.82, blue: 0.30) : Color(red: 0.76, green: 0.54, blue: 1.0)
+                        HStack(spacing: 4) {
+                            if isBoss {
+                                Image(systemName: "crown.fill")
+                                    .font(.system(size: 8.5, weight: .bold))
+                                    .foregroundStyle(Color(red: 0.99, green: 0.82, blue: 0.30))
+                            }
+                            Text("∞ \(engine.currentLevel)")
+                                .font(.system(size: 10, weight: .black, design: .monospaced))
+                                .foregroundStyle(tint)
+                        }
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(CutCornerShape(cut: 4).fill(tint.opacity(0.16)))
+                        .overlay(CutCornerShape(cut: 4).strokeBorder(tint.opacity(0.65), lineWidth: 1))
                     } else {
                         let isBoss = LootItem.rareReward(forBossLevel: engine.currentLevel) != nil
                         HStack(spacing: 4) {
@@ -245,12 +268,16 @@ struct ContentView: View {
                         .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.30))
 
                     if engine.screen == .levels {
-                        Text("\(engine.completedLevels.count)/\(VaultConfig.totalLevels)")
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
-                            .foregroundStyle(Color(red: 0.18, green: 0.94, blue: 0.62))
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(CutCornerShape(cut: 4).fill(Color(red: 0.18, green: 0.94, blue: 0.62).opacity(0.14)))
+                        HStack(spacing: 3) {
+                            Image(systemName: "star.fill")
+                                .font(.system(size: 9, weight: .bold))
+                            Text("\(engine.totalStarsEarned)/\(VaultConfig.maxTotalStars)")
+                                .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                        }
+                        .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.30))
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(CutCornerShape(cut: 4).fill(Color(red: 0.99, green: 0.80, blue: 0.30).opacity(0.14)))
                     }
                 }
             }
@@ -356,14 +383,26 @@ struct ContentView: View {
                 engine.enterCurrentCampaignLevel()
             }
 
-            MenuSecondaryButton(
-                iconName: "square.grid.3x3.fill",
-                iconColor: engine.activeChapter.accentColor,
-                title: l.levelsButton,
-                badgeText: "\(engine.completedLevels.count)/\(VaultConfig.totalLevels)",
-                badgeColor: engine.activeChapter.accentColor
-            ) {
-                engine.enterLevels()
+            HStack(spacing: 10) {
+                MenuSecondaryButton(
+                    iconName: "square.grid.3x3.fill",
+                    iconColor: engine.activeChapter.accentColor,
+                    title: l.levelsButton,
+                    badgeText: "\(engine.completedLevels.count)/\(VaultConfig.totalLevels)",
+                    badgeColor: engine.activeChapter.accentColor
+                ) {
+                    engine.enterLevels()
+                }
+
+                MenuSecondaryButton(
+                    iconName: "infinity",
+                    iconColor: Color(red: 0.76, green: 0.54, blue: 1.0),
+                    title: l.endlessButton,
+                    badgeText: "\(engine.endlessCurrentLevel)",
+                    badgeColor: Color(red: 0.76, green: 0.54, blue: 1.0)
+                ) {
+                    engine.enterEndlessMode()
+                }
             }
         }
     }
@@ -466,18 +505,49 @@ struct ContentView: View {
         .animation(.easeInOut(duration: 0.18), value: engine.wrongDirectionWarning)
     }
 
+    private func endlessModifiersRow(l: L10n) -> some View {
+        HStack(spacing: 6) {
+            ForEach(engine.activeModifiers) { mod in
+                HStack(spacing: 4) {
+                    Image(systemName: mod.symbol)
+                        .font(.system(size: 9, weight: .bold))
+                    Text(l.modifierLabel(mod, timeLimit: engine.roundTimeLimit))
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .tracking(0.5)
+                }
+                .foregroundStyle(mod.accentColor)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3.5)
+                .background(CutCornerShape(cut: 4).fill(mod.accentColor.opacity(0.14)))
+                .overlay(CutCornerShape(cut: 4).strokeBorder(mod.accentColor.opacity(0.50), lineWidth: 1))
+            }
+        }
+    }
+
     private func victoryOverlay(l: L10n) -> some View {
-        VStack(spacing: 7) {
+        VStack(spacing: 6) {
             HStack(spacing: 8) {
                 Text(l.vaultWord)
                     .foregroundStyle(Color(red: 0.98, green: 0.78, blue: 0.28))
                 Text(l.crackedWord)
                     .foregroundStyle(Color(red: 0.18, green: 0.94, blue: 0.62))
             }
-            .font(.system(size: 22, weight: .black, design: .rounded))
+            .font(.system(size: 21, weight: .black, design: .rounded))
             .tracking(1.8)
 
-            VStack(spacing: 4) {
+            if !engine.isDailyMode && !engine.isEndlessMode {
+                VictoryStarsRowView(
+                    stars: engine.lastRoundStars,
+                    noMistakes: engine.lastRoundNoMistakes,
+                    fastEnough: engine.lastRoundFastEnough,
+                    speedLimitSeconds: Int(engine.currentSpeedStarLimit),
+                    l10n: l
+                )
+            } else if engine.isEndlessMode && !engine.activeModifiers.isEmpty {
+                endlessModifiersRow(l: l)
+            }
+
+            VStack(spacing: 3) {
                 HStack(spacing: 6) {
                     if engine.currentLoot.isRare {
                         HStack(spacing: 3) {
@@ -540,25 +610,45 @@ struct ContentView: View {
                     }
                 }
 
-                if engine.isDailyMode || engine.currentLevel >= VaultConfig.totalLevels {
+                if !engine.isDailyMode {
+                    Button(action: { engine.resetVaultManually() }) {
+                        Image(systemName: "arrow.counterclockwise")
+                            .font(.system(size: 13.5, weight: .heavy))
+                            .foregroundStyle(Color.white.opacity(0.88))
+                            .frame(width: 40, height: 38)
+                            .background(CutCornerShape(cut: 8).fill(Color.white.opacity(0.08)))
+                            .overlay(CutCornerShape(cut: 8).strokeBorder(Color.white.opacity(0.20), lineWidth: 1.2))
+                    }
+                    .buttonStyle(.plain)
+                    .help(l.replayForStarsTooltip)
+                }
+
+                if engine.isDailyMode {
                     FacetedGoldButton(
                         title: l.backToMenu,
                         tint: Color(red: 0.96, green: 0.74, blue: 0.26)
                     ) {
                         engine.returnToMenu()
                     }
+                } else if !engine.isEndlessMode && engine.currentLevel >= VaultConfig.totalLevels {
+                    FacetedGoldButton(
+                        title: "\(l.endlessUnlockedNext) (\(max(VaultConfig.totalLevels + 1, engine.endlessCurrentLevel)) ∞)",
+                        tint: Color(red: 0.76, green: 0.54, blue: 1.0)
+                    ) {
+                        engine.advanceToNextLevel()
+                    }
                 } else {
                     FacetedGoldButton(
-                        title: "\(l.nextLevelButton) (\(engine.currentLevel + 1))",
-                        tint: Color(red: 0.96, green: 0.74, blue: 0.26)
+                        title: "\(l.nextLevelButton) (\(engine.currentLevel + 1)\(engine.isEndlessMode ? " ∞" : ""))",
+                        tint: engine.isEndlessMode ? Color(red: 0.76, green: 0.54, blue: 1.0) : Color(red: 0.96, green: 0.74, blue: 0.26)
                     ) {
                         engine.advanceToNextLevel()
                     }
                 }
             }
-            .padding(.top, 4)
+            .padding(.top, 2)
 
-            if !engine.isDailyMode && engine.currentLevel >= VaultConfig.totalLevels {
+            if !engine.isDailyMode && !engine.isEndlessMode && engine.currentLevel >= VaultConfig.totalLevels {
                 Text(l.allLevelsClearedBadge)
                     .font(.system(size: 10, weight: .black, design: .monospaced))
                     .foregroundStyle(Color(red: 0.18, green: 0.94, blue: 0.62))
@@ -568,7 +658,7 @@ struct ContentView: View {
 
     private func failedOverlay(l: L10n) -> some View {
         VStack(spacing: 8) {
-            Text(l.alarmTriggered)
+            Text(engine.failedByTimeout ? l.timeExpiredTitle : l.alarmTriggered)
                 .font(.system(size: 20, weight: .black, design: .rounded))
                 .tracking(1.6)
                 .foregroundStyle(Color(red: 1.0, green: 0.36, blue: 0.38))
@@ -629,10 +719,10 @@ struct ContentView: View {
                 Text("•").foregroundStyle(Color.white.opacity(0.22))
                 Label(l.hintLock, systemImage: "hand.tap")
                 Spacer()
-                if engine.vaultsCracked > 0 {
-                    Text("★ \(engine.vaultsCracked)")
+                if engine.totalStarsEarned > 0 {
+                    Text("★ \(engine.totalStarsEarned)/\(VaultConfig.maxTotalStars)")
                         .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                        .foregroundStyle(Color(red: 0.98, green: 0.78, blue: 0.30).opacity(0.85))
+                        .foregroundStyle(Color(red: 0.98, green: 0.78, blue: 0.30).opacity(0.88))
                 }
             }
             .font(.system(size: 10.5, weight: .medium, design: .rounded))
@@ -645,7 +735,9 @@ struct ContentView: View {
     private var viewportHeight: CGFloat {
         switch engine.screen {
         case .menu: return 278
-        case .playing: return engine.phase == .cracked ? 276 : 334
+        case .playing:
+            if engine.phase == .cracked { return engine.isEndlessMode ? 268 : 240 }
+            return (engine.isEndlessMode && !engine.activeModifiers.isEmpty) ? 310 : 334
         case .trophies: return 388
         case .levels: return 276
         }

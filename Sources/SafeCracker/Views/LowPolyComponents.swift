@@ -240,29 +240,53 @@ struct TumblerTileView: View {
 /// Isolated center hub HUD so 60–120 Hz dial ticks & Force Touch pressure never redraw ContentView.
 struct CenterHubHUDView: View {
     @ObservedObject var readout: DialReadoutModel
+    var isBlind: Bool = false
 
     var body: some View {
         ZStack {
             ForcePressRingView(pressure: readout.forcePressure)
-            Text(String(format: "%02d", readout.currentTick))
-                .font(.system(size: 32, weight: .heavy, design: .monospaced))
-                .foregroundStyle(Color.white.opacity(0.95))
-                .shadow(color: Color.black.opacity(0.60), radius: 3, y: 1)
-                .scaleEffect(1.0 - readout.forcePressure * 0.08)
+            if isBlind {
+                Image(systemName: "eye.slash.fill")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(Color(red: 0.80, green: 0.64, blue: 1.0).opacity(0.88))
+                    .shadow(color: Color.black.opacity(0.65), radius: 3, y: 1)
+                    .scaleEffect(1.0 - readout.forcePressure * 0.08)
+            } else {
+                Text(String(format: "%02d", readout.currentTick))
+                    .font(.system(size: 32, weight: .heavy, design: .monospaced))
+                    .foregroundStyle(Color.white.opacity(0.95))
+                    .shadow(color: Color.black.opacity(0.60), radius: 3, y: 1)
+                    .scaleEffect(1.0 - readout.forcePressure * 0.08)
+            }
         }
         .allowsHitTesting(false)
     }
 }
 
-/// Isolated 10 Hz timer readout so ticking seconds never invalidate the surrounding SwiftUI tree.
+/// Isolated 10 Hz timer readout (supports both stopwatch & Endless Alarm countdown) without redrawing ContentView.
 struct LiveTimerTextView: View {
     @ObservedObject var timerModel: TimerDisplayModel
     let fontSize: CGFloat
 
     var body: some View {
-        Text(Self.format(timerModel.elapsedTime))
-            .font(.system(size: fontSize, weight: .bold, design: .monospaced))
-            .foregroundStyle(Color.white.opacity(0.92))
+        if let remaining = timerModel.countdownRemaining {
+            let isUrgent = remaining <= 7.0
+            HStack(spacing: 4) {
+                Image(systemName: "timer")
+                    .font(.system(size: fontSize - 3, weight: .bold))
+                Text(Self.format(remaining))
+                    .font(.system(size: fontSize, weight: .heavy, design: .monospaced))
+            }
+            .foregroundStyle(
+                isUrgent
+                    ? Color(red: 1.0, green: 0.34, blue: 0.34)
+                    : Color(red: 1.0, green: 0.68, blue: 0.26)
+            )
+        } else {
+            Text(Self.format(timerModel.elapsedTime))
+                .font(.system(size: fontSize, weight: .bold, design: .monospaced))
+                .foregroundStyle(Color.white.opacity(0.92))
+        }
     }
 
     static func format(_ t: TimeInterval) -> String {
@@ -405,6 +429,95 @@ struct FacetedGoldButton: View {
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
         .animation(.easeOut(duration: 0.14), value: isHovered)
+    }
+}
+
+/// 3-star rating showcase on Victory screen with clear No-Mistakes & Speed criteria pills.
+struct VictoryStarsRowView: View {
+    let stars: Int
+    let noMistakes: Bool
+    let fastEnough: Bool
+    let speedLimitSeconds: Int
+    let l10n: L10n
+
+    var body: some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 8) {
+                ForEach(1...3, id: \.self) { idx in
+                    let isEarned = idx <= stars
+                    let size: CGFloat = (idx == 2) ? 23 : 19
+                    Image(systemName: isEarned ? "star.fill" : "star")
+                        .font(.system(size: size, weight: .bold))
+                        .foregroundStyle(
+                            isEarned
+                                ? LinearGradient(
+                                    colors: [
+                                        Color(red: 1.0, green: 0.91, blue: 0.48),
+                                        Color(red: 0.96, green: 0.71, blue: 0.18)
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                                : LinearGradient(
+                                    colors: [Color.white.opacity(0.22), Color.white.opacity(0.14)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                        )
+                        .shadow(color: isEarned ? Color(red: 0.99, green: 0.78, blue: 0.22).opacity(0.55) : .clear, radius: 6)
+                        .offset(y: idx == 2 ? -2 : 0)
+                }
+            }
+
+            // Clear compact criteria chips so players immediately know how to get 3 stars!
+            HStack(spacing: 8) {
+                criteriaChip(
+                    icon: noMistakes ? "checkmark.circle.fill" : "xmark.circle",
+                    text: l10n.noMistakesLabel,
+                    met: noMistakes,
+                    activeColor: Color(red: 0.18, green: 0.94, blue: 0.62)
+                )
+                criteriaChip(
+                    icon: fastEnough ? "bolt.fill" : "clock",
+                    text: l10n.speedStarLabel(speedLimitSeconds),
+                    met: fastEnough,
+                    activeColor: Color(red: 0.99, green: 0.80, blue: 0.30)
+                )
+            }
+        }
+    }
+
+    private func criteriaChip(icon: String, text: String, met: Bool, activeColor: Color) -> some View {
+        HStack(spacing: 3.5) {
+            Image(systemName: icon)
+                .font(.system(size: 8.5, weight: .bold))
+            Text(text)
+                .font(.system(size: 8.5, weight: .heavy, design: .monospaced))
+        }
+        .foregroundStyle(met ? activeColor : Color.white.opacity(0.38))
+        .padding(.horizontal, 6.5)
+        .padding(.vertical, 2.5)
+        .background(CutCornerShape(cut: 3).fill(met ? activeColor.opacity(0.14) : Color.white.opacity(0.04)))
+        .overlay(CutCornerShape(cut: 3).strokeBorder(met ? activeColor.opacity(0.45) : Color.white.opacity(0.10), lineWidth: 0.8))
+    }
+}
+
+/// Compact 3-star strip shown inside each completed tile on the 50-level grid.
+struct MiniLevelStarsView: View {
+    let stars: Int
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(1...3, id: \.self) { idx in
+                Image(systemName: idx <= stars ? "star.fill" : "star")
+                    .font(.system(size: 7.5, weight: .bold))
+                    .foregroundStyle(
+                        idx <= stars
+                            ? Color(red: 0.12, green: 0.14, blue: 0.19)
+                            : Color(red: 0.12, green: 0.14, blue: 0.19).opacity(0.28)
+                    )
+            }
+        }
     }
 }
 

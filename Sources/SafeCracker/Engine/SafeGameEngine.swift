@@ -7,6 +7,7 @@ import SwiftUI
 @MainActor
 final class TimerDisplayModel: ObservableObject {
     @Published var elapsedTime: TimeInterval = 0.0
+    @Published var countdownRemaining: TimeInterval? = nil
 }
 
 /// Isolated observable so 60–120 Hz dial ticks & Force Touch pressure only redraw the tiny center hub HUD!
@@ -28,7 +29,20 @@ final class SafeGameEngine: ObservableObject {
     @Published var highestUnlockedLevel: Int = 1
     @Published var completedLevels: Set<Int> = []
     @Published var levelBestTimes: [Int: TimeInterval] = [:]
+    @Published var levelStars: [Int: Int] = [:]
+    @Published var lastRoundStars: Int = 0
+    @Published var lastRoundNoMistakes: Bool = false
+    @Published var lastRoundFastEnough: Bool = false
     @Published var selectedChapterTab: VaultChapter = .classicBank
+
+    // Endless Mode (Levels 51+ ∞ with procedural mutators)
+    @Published var isEndlessMode: Bool = false
+    @Published var endlessCurrentLevel: Int = VaultConfig.totalLevels + 1
+    @Published var activeModifiers: [VaultModifier] = []
+    @Published var roundTimeLimit: TimeInterval? = nil
+    @Published var failedByTimeout: Bool = false
+    private var activeEndlessChapter: VaultChapter = .classicBank
+    private var decoyTicks: [Int] = []
 
     // Daily Vault state
     @Published var isDailyMode: Bool = false
@@ -98,6 +112,8 @@ final class SafeGameEngine: ObservableObject {
     private let highestLevelKey = "SafeCracker.highestUnlockedLevel.v1"
     private let completedLevelsKey = "SafeCracker.completedLevels.v1"
     private let levelBestTimesKey = "SafeCracker.levelBestTimes.v1"
+    private let levelStarsKey = "SafeCracker.levelStars.v1"
+    private let endlessLevelKey = "SafeCracker.endlessCurrentLevel.v1"
 
     var l10n: L10n { L10n(lang: language) }
 
@@ -108,10 +124,22 @@ final class SafeGameEngine: ObservableObject {
         case .levels:
             return selectedChapterTab
         case .playing:
+            if isEndlessMode { return activeEndlessChapter }
             return isDailyMode ? dailyChapter : VaultChapter.forLevel(currentLevel)
         case .trophies:
             return VaultChapter.forLevel(highestUnlockedLevel)
         }
+    }
+
+    var isBlindModeActive: Bool {
+        activeModifiers.contains(.blindDial)
+    }
+
+    var isCurrentLevelBoss: Bool {
+        if isEndlessMode {
+            return EndlessLevelSpec.spec(forEndlessLevel: currentLevel).isBossLevel
+        }
+        return !isDailyMode && LootItem.rareReward(forBossLevel: currentLevel) != nil
     }
 
     var activeDirection: TurnDirection {
@@ -126,6 +154,22 @@ final class SafeGameEngine: ObservableObject {
 
     var allCampaignLevelsCompleted: Bool {
         completedLevels.count >= VaultConfig.totalLevels
+    }
+
+    var totalStarsEarned: Int {
+        levelStars.values.reduce(0, +)
+    }
+
+    func starsForLevel(_ level: Int) -> Int {
+        levelStars[level] ?? 0
+    }
+
+    func starsForChapter(_ chapter: VaultChapter) -> Int {
+        chapter.levelRange.reduce(0) { $0 + (levelStars[$1] ?? 0) }
+    }
+
+    var currentSpeedStarLimit: TimeInterval {
+        activeChapter.speedStarTimeLimit
     }
 
     init() {
@@ -185,9 +229,14 @@ final class SafeGameEngine: ObservableObject {
 
         haptics.playUIClick()
         isDailyMode = false
+        isEndlessMode = false
+        activeModifiers = []
+        roundTimeLimit = nil
+        decoyTicks = []
         currentLevel = clamped
         let chapter = VaultChapter.forLevel(clamped)
         screen = .playing
+        sceneController.setBlindDial(false)
         sceneController.applyChapterTheme(chapter)
         sceneController.setPresentationMode(.gameplay, animated: true)
 
@@ -197,16 +246,50 @@ final class SafeGameEngine: ObservableObject {
         }
     }
 
+    func enterEndlessMode() {
+        startEndlessLevel(endlessCurrentLevel, animatedDoorClose: false)
+    }
+
+    func startEndlessLevel(_ level: Int, animatedDoorClose: Bool = true) {
+        let spec = EndlessLevelSpec.spec(forEndlessLevel: level)
+        haptics.playUIClick()
+        isDailyMode = false
+        isEndlessMode = true
+        currentLevel = spec.level
+        activeEndlessChapter = spec.chapter
+        activeModifiers = spec.modifiers
+        roundTimeLimit = spec.timeLimitSeconds
+        screen = .playing
+        sceneController.setBlindDial(spec.modifiers.contains(.blindDial))
+        sceneController.applyChapterTheme(spec.chapter)
+        sceneController.setPresentationMode(.gameplay, animated: true)
+
+        buildEndlessRound(spec: spec, animatedDoorClose: animatedDoorClose)
+        if !UserDefaults.standard.bool(forKey: hasSeenGuideKey) {
+            showHowToPlay = true
+        }
+    }
+
     func advanceToNextLevel() {
-        let next = min(VaultConfig.totalLevels, currentLevel + 1)
-        startCampaignLevel(next, animatedDoorClose: true)
+        if isEndlessMode {
+            startEndlessLevel(currentLevel + 1, animatedDoorClose: true)
+        } else if currentLevel >= VaultConfig.totalLevels {
+            startEndlessLevel(max(VaultConfig.totalLevels + 1, endlessCurrentLevel), animatedDoorClose: true)
+        } else {
+            startCampaignLevel(currentLevel + 1, animatedDoorClose: true)
+        }
     }
 
     func enterDailyVault() {
         haptics.playUIClick()
         refreshDailyStatus()
         isDailyMode = true
+        isEndlessMode = false
+        activeModifiers = []
+        roundTimeLimit = nil
+        decoyTicks = []
         screen = .playing
+        sceneController.setBlindDial(false)
         sceneController.applyChapterTheme(dailyChapter)
         sceneController.setPresentationMode(.gameplay, animated: true)
         startDailyVault(animatedDoorClose: false)
@@ -219,8 +302,12 @@ final class SafeGameEngine: ObservableObject {
         haptics.playUIClick()
         stopTimer()
         stopTargetRumble()
+        isEndlessMode = false
+        activeModifiers = []
+        roundTimeLimit = nil
         selectedChapterTab = VaultChapter.forLevel(highestUnlockedLevel)
         screen = .levels
+        sceneController.setBlindDial(false)
         sceneController.applyChapterTheme(selectedChapterTab)
         sceneController.setPresentationMode(.menuHero, animated: true)
     }
@@ -259,10 +346,15 @@ final class SafeGameEngine: ObservableObject {
         showSettings = false
         showHowToPlay = false
         refreshDailyStatus()
+        isEndlessMode = false
+        activeModifiers = []
+        roundTimeLimit = nil
+        decoyTicks = []
         dialAngleDegrees = 0.0
         currentTick = 0
         dialReadout.currentTick = 0
         screen = .menu
+        sceneController.setBlindDial(false)
         sceneController.applyChapterTheme(VaultChapter.forLevel(highestUnlockedLevel))
         sceneController.updateDialAngle(0.0)
         sceneController.setPresentationMode(.menuHero, animated: true)
@@ -305,7 +397,9 @@ final class SafeGameEngine: ObservableObject {
 
     func resetVaultManually() {
         haptics.playUIClick()
-        if isDailyMode {
+        if isEndlessMode {
+            startEndlessLevel(currentLevel, animatedDoorClose: phase != .playing)
+        } else if isDailyMode {
             startDailyVault(animatedDoorClose: phase != .playing)
         } else {
             let chapter = VaultChapter.forLevel(currentLevel)
@@ -392,6 +486,61 @@ final class SafeGameEngine: ObservableObject {
         prepareSceneForRound(animatedDoorClose: animatedDoorClose)
     }
 
+    private func buildEndlessRound(spec: EndlessLevelSpec, animatedDoorClose: Bool) {
+        resetRoundState(maxAttempts: spec.maxAttempts)
+        roundTimeLimit = spec.timeLimitSeconds
+        timerModel.countdownRemaining = spec.timeLimitSeconds
+
+        let ticks = VaultConfig.tickCount
+        var combo: [Int] = []
+        var dirs: [TurnDirection] = []
+        var decoys: [Int] = []
+
+        for idx in 0..<spec.pinCount {
+            let dir: TurnDirection = (idx % 2 == 0) ? .clockwise : .counterClockwise
+            dirs.append(dir)
+
+            var candidate = Int.random(in: 0..<ticks)
+            var tries = 0
+            while tries < 40 {
+                let prev = combo.last ?? 0
+                let dist = circularDistance(from: prev, to: candidate, total: ticks)
+                if dist >= 16 && !combo.contains(candidate) {
+                    break
+                }
+                candidate = Int.random(in: 0..<ticks)
+                tries += 1
+            }
+            combo.append(candidate)
+
+            if spec.modifiers.contains(.decoyPin) {
+                var decoy = (candidate + Int.random(in: 18...42)) % ticks
+                if circularDistance(from: decoy, to: candidate, total: ticks) < 12 {
+                    decoy = (candidate + 30) % ticks
+                }
+                decoys.append(decoy)
+            }
+        }
+
+        combination = combo
+        directions = dirs
+        decoyTicks = decoys
+
+        // Every 5th Endless level (55, 60, 65…) awards one of the 5 Rare 3D dioramas; others rotate regular loot!
+        if spec.isBossLevel {
+            let rares = LootItem.rareItems
+            let bossIdx = ((spec.level / 5) - 1) % rares.count
+            currentLoot = rares[max(0, bossIdx)]
+        } else {
+            let regulars = LootItem.regularItems
+            let idx = (spec.level - 1) % regulars.count
+            let candidate = regulars[idx]
+            currentLoot = (candidate == currentLoot) ? regulars[(idx + 1) % regulars.count] : candidate
+        }
+
+        prepareSceneForRound(animatedDoorClose: animatedDoorClose)
+    }
+
     func startDailyVault(animatedDoorClose: Bool = true) {
         isDailyMode = true
         resetRoundState(maxAttempts: 3)
@@ -413,6 +562,8 @@ final class SafeGameEngine: ObservableObject {
         timerStarted = false
         elapsedTime = 0.0
         timerModel.elapsedTime = 0.0
+        timerModel.countdownRemaining = nil
+        failedByTimeout = false
         phase = .playing
         lockedCount = 0
         maxAttemptsForRound = maxAttempts
@@ -423,6 +574,9 @@ final class SafeGameEngine: ObservableObject {
         lastOnTargetTime = .distantPast
         isNewLootDiscovery = false
         copiedDailyShare = false
+        lastRoundStars = 0
+        lastRoundNoMistakes = false
+        lastRoundFastEnough = false
         flash = .none
         dialAngleDegrees = 0.0
         currentTick = 0
@@ -571,7 +725,17 @@ final class SafeGameEngine: ObservableObject {
             return
         }
 
-        if dist <= 1 && (matchesRequiredDirection || engagedTargetZone) {
+        // Endless 'Decoy Pin' mutator: brief false click clearly distinguishable from the true continuous rumble!
+        if activeModifiers.contains(.decoyPin),
+           lockedCount < decoyTicks.count,
+           newTick == decoyTicks[lockedCount],
+           (matchesRequiredDirection || engagedTargetZone) {
+            haptics.playDecoyTick()
+            sound.playDialTick()
+            return
+        }
+
+        if dist <= 1 && !activeModifiers.contains(.noApproachTicks) && (matchesRequiredDirection || engagedTargetZone) {
             haptics.playApproachTick(distance: dist)
             sound.playDialTick()
         } else {
@@ -649,8 +813,25 @@ final class SafeGameEngine: ObservableObject {
             let spec = DailyVaultSeed.todaySpec()
             UserDefaults.standard.set(spec.dateKey, forKey: dailyCompletedDateKey)
             dailyCompletedToday = true
+        } else if isEndlessMode {
+            if currentLevel >= endlessCurrentLevel {
+                endlessCurrentLevel = currentLevel + 1
+            }
         } else {
+            // Compute 1–3 star rating: 1★ clear + 1★ zero mistakes + 1★ under chapter speed target!
+            let noMistakes = (attemptsLeft == maxAttemptsForRound)
+            let targetSec = VaultChapter.forLevel(currentLevel).speedStarTimeLimit
+            let fastEnough = (elapsedTime <= targetSec)
+            let earned = 1 + (noMistakes ? 1 : 0) + (fastEnough ? 1 : 0)
+
+            lastRoundNoMistakes = noMistakes
+            lastRoundFastEnough = fastEnough
+            lastRoundStars = earned
+
             completedLevels.insert(currentLevel)
+            if earned > (levelStars[currentLevel] ?? 0) {
+                levelStars[currentLevel] = earned
+            }
             if currentLevel >= highestUnlockedLevel && highestUnlockedLevel < VaultConfig.totalLevels {
                 highestUnlockedLevel = currentLevel + 1
             }
@@ -715,6 +896,7 @@ final class SafeGameEngine: ObservableObject {
         timerStarted = true
         roundStartDate = Date().addingTimeInterval(-elapsedTime)
         let startDate = roundStartDate
+        let limit = roundTimeLimit
         timer?.invalidate()
         // 10 Hz matches the 0.1s display precision with zero wasted main-thread work!
         let t = Timer.scheduledTimer(withTimeInterval: 0.10, repeats: true) { [weak self] _ in
@@ -723,10 +905,31 @@ final class SafeGameEngine: ObservableObject {
                 let nowElapsed = Date().timeIntervalSince(startDate)
                 self.elapsedTime = nowElapsed
                 self.timerModel.elapsedTime = nowElapsed
+                if let limit {
+                    let remaining = max(0.0, limit - nowElapsed)
+                    self.timerModel.countdownRemaining = remaining
+                    if remaining <= 0.0 {
+                        self.triggerTimeoutFailure()
+                    }
+                }
             }
         }
         t.tolerance = 0.015
         timer = t
+    }
+
+    private func triggerTimeoutFailure() {
+        stopTimer()
+        stopTargetRumble()
+        failedByTimeout = true
+        attemptsLeft = 0
+        currentStreak = 0
+        haptics.playWrongAttempt()
+        sound.playWrongAttempt()
+        sceneController.playErrorShake()
+        triggerOutcomeFlash(.wrongAttempt, duration: 0.45)
+        saveStats()
+        phase = .failed
     }
 
     private func stopTimer() {
@@ -748,6 +951,9 @@ final class SafeGameEngine: ObservableObject {
         let savedHighest = UserDefaults.standard.integer(forKey: highestLevelKey)
         highestUnlockedLevel = max(1, min(VaultConfig.totalLevels, savedHighest == 0 ? 1 : savedHighest))
 
+        let savedEndless = UserDefaults.standard.integer(forKey: endlessLevelKey)
+        endlessCurrentLevel = max(VaultConfig.totalLevels + 1, savedEndless)
+
         if let savedCompleted = UserDefaults.standard.array(forKey: completedLevelsKey) as? [Int] {
             completedLevels = Set(savedCompleted)
         }
@@ -757,6 +963,22 @@ final class SafeGameEngine: ObservableObject {
                 if let lv = Int(k) { dict[lv] = v }
             }
             levelBestTimes = dict
+        }
+        if let savedStars = UserDefaults.standard.dictionary(forKey: levelStarsKey) as? [String: Int] {
+            var dict: [Int: Int] = [:]
+            for (k, v) in savedStars {
+                if let lv = Int(k) { dict[lv] = max(1, min(VaultConfig.maxStarsPerLevel, v)) }
+            }
+            levelStars = dict
+        }
+        // Backfill stars cleanly for any previously cleared levels from v1.3/v1.4 saves
+        for lv in completedLevels where levelStars[lv] == nil {
+            if let best = levelBestTimes[lv] {
+                let limit = VaultChapter.forLevel(lv).speedStarTimeLimit
+                levelStars[lv] = best <= limit ? 3 : 2
+            } else {
+                levelStars[lv] = 1
+            }
         }
 
         let savedBest = UserDefaults.standard.double(forKey: bestTimeKey)
@@ -777,12 +999,18 @@ final class SafeGameEngine: ObservableObject {
         UserDefaults.standard.set(vaultsCracked, forKey: vaultsCrackedKey)
         UserDefaults.standard.set(currentStreak, forKey: streakKey)
         UserDefaults.standard.set(highestUnlockedLevel, forKey: highestLevelKey)
+        UserDefaults.standard.set(endlessCurrentLevel, forKey: endlessLevelKey)
         UserDefaults.standard.set(Array(completedLevels), forKey: completedLevelsKey)
         var timeRaw: [String: TimeInterval] = [:]
         for (k, v) in levelBestTimes {
             timeRaw[String(k)] = v
         }
         UserDefaults.standard.set(timeRaw, forKey: levelBestTimesKey)
+        var starsRaw: [String: Int] = [:]
+        for (k, v) in levelStars {
+            starsRaw[String(k)] = v
+        }
+        UserDefaults.standard.set(starsRaw, forKey: levelStarsKey)
         if let bestTime {
             UserDefaults.standard.set(bestTime, forKey: bestTimeKey)
         }

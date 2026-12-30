@@ -512,6 +512,17 @@ struct LevelsBottomPanel: View {
                     .padding(.horizontal, 7)
                     .padding(.vertical, 3)
                     .background(CutCornerShape(cut: 4).fill(chapter.accentColor))
+
+                HStack(spacing: 3) {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 9, weight: .bold))
+                    Text("\(engine.starsForChapter(chapter))/\(VaultConfig.levelsPerChapter * VaultConfig.maxStarsPerLevel)")
+                        .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                }
+                .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.30))
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(CutCornerShape(cut: 4).fill(Color(red: 0.99, green: 0.80, blue: 0.30).opacity(0.14)))
             }
 
             // 5 Chapter Tabs (1–10, 11–20, 21–30, 31–40, 41–50)
@@ -599,10 +610,8 @@ struct LevelsBottomPanel: View {
                                         : (unlocked ? (isBoss ? Color(red: 1.0, green: 0.88, blue: 0.44) : Color.white) : Color.white.opacity(0.28))
                                 )
 
-                            if let best = engine.levelBestTimes[lv] {
-                                Text(String(format: "%.1fs", best))
-                                    .font(.system(size: 8.5, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(Color(red: 0.12, green: 0.14, blue: 0.20).opacity(0.72))
+                            if completed {
+                                MiniLevelStarsView(stars: engine.starsForLevel(lv))
                             }
                         }
                         .frame(maxWidth: .infinity)
@@ -644,6 +653,7 @@ struct LevelsBottomPanel: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(!unlocked)
+                    .help(engine.levelBestTimes[lv].map { String(format: "%@: %.1fs", l.bestLabel, $0) } ?? "")
                 }
             }
         }
