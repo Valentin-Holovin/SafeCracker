@@ -249,7 +249,6 @@ struct CenterHubHUDView: View {
                 .foregroundStyle(Color.white.opacity(0.95))
                 .shadow(color: Color.black.opacity(0.60), radius: 3, y: 1)
                 .scaleEffect(1.0 - readout.forcePressure * 0.08)
-                .offset(y: 1)
         }
         .allowsHitTesting(false)
     }
@@ -409,16 +408,23 @@ struct FacetedGoldButton: View {
     }
 }
 
-/// Compact 4-treasure collection strip displayed on Victory (click any discovered gem to inspect its 3D diorama!).
+/// Compact collection strip displayed on Victory (click any discovered badge to inspect its 3D diorama!).
 struct LootCollectionBadgeRow: View {
+    let items: [LootItem]
     let discovered: Set<LootItem>
     let current: LootItem
+    let isRareGroup: Bool
     let l10n: L10n
     let onSelect: (LootItem) -> Void
 
     var body: some View {
+        let foundCount = items.filter { discovered.contains($0) }.count
+        let activeTint = isRareGroup
+            ? Color(red: 0.98, green: 0.78, blue: 0.28)
+            : Color(red: 0.45, green: 0.80, blue: 1.0)
+
         HStack(spacing: 6) {
-            ForEach(LootItem.allCases) { item in
+            ForEach(items) { item in
                 let isFound = discovered.contains(item)
                 let isCurrent = item == current
                 Button {
@@ -427,21 +433,28 @@ struct LootCollectionBadgeRow: View {
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        DiamondShape()
-                            .fill(isFound ? Color(red: 0.98, green: 0.78, blue: 0.28) : Color.white.opacity(0.14))
-                            .frame(width: 8, height: 8)
-                            .shadow(color: isCurrent ? Color(red: 0.98, green: 0.78, blue: 0.28).opacity(0.85) : .clear, radius: 4)
+                        if isRareGroup {
+                            Image(systemName: "crown.fill")
+                                .font(.system(size: 8.5, weight: .bold))
+                                .foregroundStyle(isFound ? activeTint : Color.white.opacity(0.16))
+                                .shadow(color: isCurrent ? activeTint.opacity(0.85) : .clear, radius: 4)
+                        } else {
+                            DiamondShape()
+                                .fill(isFound ? activeTint : Color.white.opacity(0.14))
+                                .frame(width: 8, height: 8)
+                                .shadow(color: isCurrent ? activeTint.opacity(0.85) : .clear, radius: 4)
+                        }
                     }
                     .padding(.horizontal, 7)
                     .padding(.vertical, 5)
                     .background(
                         CutCornerShape(cut: 4)
-                            .fill(isCurrent ? Color(red: 0.98, green: 0.78, blue: 0.28).opacity(0.22) : Color.white.opacity(0.05))
+                            .fill(isCurrent ? activeTint.opacity(0.22) : Color.white.opacity(0.05))
                     )
                     .overlay(
                         CutCornerShape(cut: 4)
                             .strokeBorder(
-                                isCurrent ? Color(red: 0.98, green: 0.78, blue: 0.28).opacity(0.75) : Color.white.opacity(isFound ? 0.22 : 0.10),
+                                isCurrent ? activeTint.opacity(0.78) : Color.white.opacity(isFound ? 0.22 : 0.10),
                                 lineWidth: 1
                             )
                     )
@@ -450,9 +463,9 @@ struct LootCollectionBadgeRow: View {
                 .help(isFound ? l10n.lootTitle(item) : l10n.lockedTreasureTitle)
             }
 
-            Text("\(discovered.count)/\(LootItem.allCases.count) \(l10n.treasuresWord)")
+            Text("\(foundCount)/\(items.count) \(isRareGroup ? l10n.rareBadge : l10n.treasuresWord)")
                 .font(.system(size: 9.5, weight: .bold, design: .monospaced))
-                .foregroundStyle(Color.white.opacity(0.56))
+                .foregroundStyle(isRareGroup ? activeTint.opacity(0.85) : Color.white.opacity(0.56))
                 .padding(.leading, 4)
         }
     }

@@ -6,16 +6,16 @@ A tactile, low-poly 3D combination safe-cracking mini-game built natively for ma
 
 ## Features
 
-- **Main Menu & 50-Level Campaign (5 Themed Vault Chapters):** Progress through 50 levels with escalating combination length and custom 3D vault designs:
-  - Levels `1–10` (**Classic Bank**, 1 digit)
-  - Levels `11–20` (**Obsidian Vault**, 2 digits)
-  - Levels `21–30` (**Cyber Vault**, 3 digits)
-  - Levels `31–40` (**Royal Treasury**, 4 digits)
-  - Levels `41–50` (**Grand Master**, 5 digits)
+- **Main Menu & 50-Level Campaign (5 Distinct 3D Safe Models):** Progress through 50 levels with escalating combination length and completely different 3D safe architectures:
+  - Levels `1–10` (**Mini Safe**, 1 digit) — compact horizontal home/hotel safe with lever handle
+  - Levels `11–20` (**Office Cube**, 2 digits) — heavy brushed-steel cube safe with 3-spoke wheel
+  - Levels `21–30` (**Fireproof Tower**, 3 digits) — tall matte-black armored cabinet with inner shelf
+  - Levels `31–40` (**Bank Vault**, 4 digits) — classic round 16-sided bank bulkhead door & radial bolts
+  - Levels `41–50` (**Fort Knox**, 5 digits) — monumental obsidian-emerald & 24K gold citadel vault
 - **8-Language Localization (`⚙️` Settings):** Instant live language switching with automatic system locale detection — **English, Русский, Українська, Español, Deutsch, Français, 日本語, 中文**.
-- **Pure-Vibration Target Discovery:** Classic `00–99` dial with alternating directions (`↻ → ↺ → …`), zero visual hints, and zero audio tells — non-matching positions glide silently on the trackpad, a gentle tick warns 1–2 notches before the target, and the exact secret digit unleashes an unmistakable continuous **~31 Hz resonant rumble** under your fingertip.
+- **3-Stage Pure-Vibration Feedback:** Classic `00–99` dial with alternating directions (`↻ → ↺ → …`), zero visual hints, and zero audio tells — every notch gives a crisp, light mechanical tick, 1 notch before the target feels firmer, and the exact secret digit unleashes an unmistakable continuous **~31 Hz resonant rumble** right under your fingertip.
 - **Force Touch Anti-Slip & Pressure Ring:** Push deeper on the trackpad (or click / press `Space`) to lock the digit — a clean pressure gauge ring visualizes your press depth while dial rotation freezes so your fingertip never slips off the secret number.
-- **Studio-Lit Low-Poly 3D Vault & Dioramas:** Procedurally generated flat-shaded SceneKit 3D vaults with studio PBR reflections, crimson velvet display cushion, overhead brass lamp, retracting bolts, swinging door, and 4 collectible low-poly treasure dioramas (**Royal Crown Ducky**, **Bullion & Cash Stack**, **Orbiting Vault Crystal**, and **Lucky Vault Cat**). Drag/scroll on the opened vault to inspect treasures in 3D!
+- **9 Collectible Low-Poly 3D Rewards (4 Regular + 5 Boss Rares):** Every regular level awards one of 4 bank treasures (**Cash Bundles**, **Gold Coin Stacks**, **Silver & Gold Bars**, **Gems & Vault Key**), while chapter finale levels **`10, 20, 30, 40, 50`** unlock exclusive **RARE** 3D dioramas (**Royal Golden Ducky**, **Lucky Vault Cat**, **Orbital Vault Crystal**, **Royal Bullion Reserve**, and the **Grand Master Crown**). Drag/scroll on the opened safe to inspect treasures in 3D!
 - **Locked 60 FPS Performance & Low Energy:** Background Metal shader pre-warming (zero first-open hitch), shared geometry buffers, cached chapter materials & 3D loot prototypes, isolated SwiftUI redraws, and automatic GPU/audio pause when minimized or idle.
 - **100% Public Apple SDK & App Store Ready:** Built exclusively with native Swift, SwiftUI, SceneKit, AVFoundation, and public AppKit `NSHapticFeedbackManager` — zero third-party dependencies, zero private APIs, ~1 MB footprint.
 
@@ -74,4 +74,4 @@ The build script compiles a release binary, generates the low-poly `AppIcon.icns
    open ~/Downloads/SafeCracker.app
    ```
    *(Либо: Системные настройки → Конфиденциальность и безопасность → «Всё равно открыть».)*
-3. **Как играть:** пройди **50 уровней** в 5 тематических главах сейфов (от 1 цифры на уровнях `1–10` до 5 цифр на уровнях `41–50`). Крути диск `00–99` круговыми движениями по трекпаду (или скроллом двумя пальцами) в указанном направлении (`↻ → ↺ → …`). Никаких визуальных или звуковых подсказок нет — на «пустых» цифрах трекпад молчит, а ровно на секретной цифре начинает отчётливо **вибрировать под пальцем**. Поймал вибрацию — продави трекпад (**Force Touch**), кликни или нажми `Space`. В настройках (`⚙️`) доступны **8 языков**.
+3. **Как играть:** пройди **50 уровней** через **5 уникальных 3D-сейфов** (от компактного домашнего мини-сейфа с 1 цифрой на `1–10` до Цитадели Форт-Нокс с 5 цифрами на `41–50`). На обычных уровнях выпадают **4 регулярные 3D-награды** (пачки купюр, золотые монеты, слитки, самоцветы с ключом), а на финальных уровнях глав **`10, 20, 30, 40, 50`** ждут **5 редких босс-наград**. Крути диск `00–99` по трекпаду (или скроллом двумя пальцами) в указанном направлении (`↻ → ↺ → …`): каждая цифра даёт лёгкий мягкий щелчок, за 1 деление тик плотнее, а ровно на правильной цифре трекпад **сильно и непрерывно вибрирует**. Поймал вибрацию — продави трекпад (**Force Touch**), кликни или нажми `Space`. В настройках (`⚙️`) доступны **8 языков**.

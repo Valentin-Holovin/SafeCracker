@@ -7,6 +7,7 @@ final class HapticEngine {
     private let performer = NSHapticFeedbackManager.defaultPerformer
     private var rumbleTimer: DispatchSourceTimer?
     private var burstGeneration: UInt64 = 0
+    private var lastRegularTickTime: CFAbsoluteTime = 0
 
     /// Starts a continuous ~31 Hz resonant .generic rumble while parked on the exact secret digit.
     func startTargetRumble() {
@@ -49,8 +50,18 @@ final class HapticEngine {
         }
     }
 
-    /// Subtle single approach tick 1..2 notches before the secret digit (complete silence everywhere else).
+    /// Soft, subtle detent click on every regular dial number — noticeably lighter than target rumble.
+    func playRegularDialTick() {
+        let now = CFAbsoluteTimeGetCurrent()
+        // Keep fast flicks crisp without blurring into a continuous buzz
+        guard now - lastRegularTickTime >= 0.036 else { return }
+        lastRegularTickTime = now
+        performer.perform(.alignment, performanceTime: .default)
+    }
+
+    /// Firmer single notch click right next to the secret digit (1 notch away).
     func playApproachTick(distance: Int) {
+        lastRegularTickTime = CFAbsoluteTimeGetCurrent()
         if distance <= 1 {
             performer.perform(.levelChange, performanceTime: .now)
         } else {

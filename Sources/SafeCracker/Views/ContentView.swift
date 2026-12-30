@@ -172,7 +172,7 @@ struct ContentView: View {
                 .overlay(CutCornerShape(cut: 5).strokeBorder(Color.white.opacity(0.13), lineWidth: 1))
 
             case .playing:
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
                     FacetedIconButton(
                         systemName: "house.fill",
                         isActive: false,
@@ -183,9 +183,11 @@ struct ContentView: View {
                     }
 
                     Text("SAFECRACKER")
-                        .font(.system(size: 15, weight: .heavy, design: .rounded))
-                        .tracking(1.4)
+                        .font(.system(size: 13.5, weight: .heavy, design: .rounded))
+                        .tracking(1.0)
                         .foregroundStyle(Color.white.opacity(0.95))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
 
                     if engine.isDailyMode {
                         Text("#\(engine.dailyDayNumber)")
@@ -195,13 +197,27 @@ struct ContentView: View {
                             .padding(.vertical, 3)
                             .background(CutCornerShape(cut: 4).fill(Color(red: 0.18, green: 0.94, blue: 0.62)))
                     } else {
-                        Text(l.levelShort(engine.currentLevel))
-                            .font(.system(size: 10, weight: .black, design: .monospaced))
-                            .foregroundStyle(engine.activeChapter.accentColor)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(CutCornerShape(cut: 4).fill(engine.activeChapter.accentColor.opacity(0.15)))
-                            .overlay(CutCornerShape(cut: 4).strokeBorder(engine.activeChapter.accentColor.opacity(0.55), lineWidth: 1))
+                        let isBoss = LootItem.rareReward(forBossLevel: engine.currentLevel) != nil
+                        HStack(spacing: 4) {
+                            if isBoss {
+                                Image(systemName: "crown.fill")
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundStyle(Color(red: 0.99, green: 0.82, blue: 0.30))
+                            }
+                            Text(l.levelShort(engine.currentLevel))
+                                .font(.system(size: 10, weight: .black, design: .monospaced))
+                                .foregroundStyle(isBoss ? Color(red: 0.99, green: 0.84, blue: 0.36) : engine.activeChapter.accentColor)
+                        }
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(
+                            CutCornerShape(cut: 4)
+                                .fill((isBoss ? Color(red: 0.98, green: 0.78, blue: 0.26) : engine.activeChapter.accentColor).opacity(0.16))
+                        )
+                        .overlay(
+                            CutCornerShape(cut: 4)
+                                .strokeBorder((isBoss ? Color(red: 0.99, green: 0.82, blue: 0.32) : engine.activeChapter.accentColor).opacity(0.65), lineWidth: 1)
+                        )
                     }
                 }
 
@@ -241,7 +257,7 @@ struct ContentView: View {
 
             Spacer()
 
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 if engine.screen == .playing {
                     FacetedIconButton(
                         systemName: "arrow.counterclockwise",
@@ -463,6 +479,25 @@ struct ContentView: View {
 
             VStack(spacing: 4) {
                 HStack(spacing: 6) {
+                    if engine.currentLoot.isRare {
+                        HStack(spacing: 3) {
+                            Image(systemName: "crown.fill")
+                                .font(.system(size: 8, weight: .black))
+                            Text(l.rareBadge)
+                                .font(.system(size: 9, weight: .black, design: .monospaced))
+                        }
+                        .foregroundStyle(Color(red: 0.09, green: 0.10, blue: 0.14))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(
+                            LinearGradient(
+                                colors: [Color(red: 1.0, green: 0.86, blue: 0.38), Color(red: 0.94, green: 0.68, blue: 0.18)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 3))
+                    }
                     if engine.isNewLootDiscovery {
                         Text(l.newBadge)
                             .font(.system(size: 9, weight: .black, design: .monospaced))
@@ -476,7 +511,7 @@ struct ContentView: View {
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                         .foregroundStyle(Color(red: 1.0, green: 0.88, blue: 0.52))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.85)
+                        .minimumScaleFactor(0.82)
                 }
 
                 Text("\(l.timeLabel): \(formattedTime(engine.timerModel.elapsedTime))   |   \(l.codeLabel): \(formattedCombo)")
@@ -484,7 +519,13 @@ struct ContentView: View {
                     .foregroundStyle(Color.white.opacity(0.70))
             }
 
-            LootCollectionBadgeRow(discovered: engine.discoveredLoot, current: engine.currentLoot, l10n: l) { item in
+            LootCollectionBadgeRow(
+                items: engine.currentLoot.isRare ? LootItem.rareItems : LootItem.regularItems,
+                discovered: engine.discoveredLoot,
+                current: engine.currentLoot,
+                isRareGroup: engine.currentLoot.isRare,
+                l10n: l
+            ) { item in
                 engine.inspectLoot(item)
             }
             .padding(.top, 2)

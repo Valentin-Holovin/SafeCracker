@@ -33,19 +33,66 @@ enum TurnDirection: Equatable {
 }
 
 enum LootItem: String, CaseIterable, Identifiable {
-    case goldenDuck
-    case goldIngots
-    case emeraldDiamond
-    case obsidianCat
+    // 4 Regular Vault Rewards (Levels 1–9, 11–19, 21–29, 31–39, 41–49)
+    case cashStacks
+    case coinHoard
+    case silverGoldBars
+    case gemsAndKey
+
+    // 5 Rare Boss Vault Rewards (Levels 10, 20, 30, 40, 50)
+    case goldenDuck       // Level 10 — Classic Bank Boss
+    case obsidianCat      // Level 20 — Obsidian Vault Boss
+    case emeraldDiamond   // Level 30 — Cyber Vault Boss
+    case goldIngots       // Level 40 — Royal Treasury Boss
+    case grandMasterCrown // Level 50 — Grand Master Final Boss
 
     var id: String { rawValue }
 
+    var isRare: Bool {
+        switch self {
+        case .cashStacks, .coinHoard, .silverGoldBars, .gemsAndKey:
+            return false
+        case .goldenDuck, .obsidianCat, .emeraldDiamond, .goldIngots, .grandMasterCrown:
+            return true
+        }
+    }
+
+    var bossLevel: Int? {
+        switch self {
+        case .goldenDuck: return 10
+        case .obsidianCat: return 20
+        case .emeraldDiamond: return 30
+        case .goldIngots: return 40
+        case .grandMasterCrown: return 50
+        default: return nil
+        }
+    }
+
+    static let regularItems: [LootItem] = [.cashStacks, .coinHoard, .silverGoldBars, .gemsAndKey]
+    static let rareItems: [LootItem] = [.goldenDuck, .obsidianCat, .emeraldDiamond, .goldIngots, .grandMasterCrown]
+
+    static func rareReward(forBossLevel level: Int) -> LootItem? {
+        switch level {
+        case 10: return .goldenDuck
+        case 20: return .obsidianCat
+        case 30: return .emeraldDiamond
+        case 40: return .goldIngots
+        case 50: return .grandMasterCrown
+        default: return nil
+        }
+    }
+
     var shareEmoji: String {
         switch self {
+        case .cashStacks: return "💵"
+        case .coinHoard: return "🪙"
+        case .silverGoldBars: return "🥈"
+        case .gemsAndKey: return "🔑"
         case .goldenDuck: return "🦆"
-        case .goldIngots: return "🪙"
-        case .emeraldDiamond: return "💎"
         case .obsidianCat: return "🐱"
+        case .emeraldDiamond: return "💎"
+        case .goldIngots: return "🏆"
+        case .grandMasterCrown: return "👑"
         }
     }
 }
@@ -172,7 +219,7 @@ enum DailyVaultSeed {
             combo.append(candidate)
         }
 
-        let allLoot = LootItem.allCases
+        let allLoot = LootItem.rareItems
         let loot = allLoot[Int(nextRand() % UInt64(allLoot.count))]
         let allChapters = VaultChapter.allCases
         let chapter = allChapters[Int(nextRand() % UInt64(allChapters.count))]

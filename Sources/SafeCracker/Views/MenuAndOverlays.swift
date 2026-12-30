@@ -437,7 +437,7 @@ struct TrophiesBottomPanel: View {
             }
 
             HStack(spacing: 8) {
-                ForEach(LootItem.allCases) { candidate in
+                ForEach(LootItem.rareItems) { candidate in
                     let unlocked = engine.discoveredLoot.contains(candidate)
                     let selected = (candidate == item)
                     Button(action: { engine.selectTrophyInGallery(candidate) }) {
@@ -553,12 +553,13 @@ struct LevelsBottomPanel: View {
                 }
             }
 
-            // 5x2 Level Tile Grid (10 levels in selected chapter, zero scrolling!)
+            // 5x2 Level Tile Grid (10 levels in selected chapter; level 10/20/30/40/50 marked with Rare Boss Crown!)
             LazyVGrid(columns: gridColumns, spacing: 8) {
                 ForEach(levels, id: \.self) { lv in
                     let completed = engine.completedLevels.contains(lv)
                     let unlocked = engine.isLevelUnlocked(lv)
                     let isNextUp = (lv == engine.highestUnlockedLevel && !completed)
+                    let isBoss = (LootItem.rareReward(forBossLevel: lv) != nil)
 
                     Button(action: {
                         if unlocked {
@@ -566,7 +567,16 @@ struct LevelsBottomPanel: View {
                         }
                     }) {
                         VStack(spacing: 3) {
-                            if completed {
+                            if isBoss {
+                                Image(systemName: "crown.fill")
+                                    .font(.system(size: 9.5, weight: .black))
+                                    .foregroundStyle(
+                                        completed
+                                            ? Color(red: 0.14, green: 0.16, blue: 0.20)
+                                            : (unlocked ? Color(red: 1.0, green: 0.84, blue: 0.30) : Color(red: 0.98, green: 0.78, blue: 0.28).opacity(0.45))
+                                    )
+                                    .shadow(color: (!completed && unlocked) ? Color(red: 1.0, green: 0.82, blue: 0.24).opacity(0.75) : .clear, radius: 3)
+                            } else if completed {
                                 DiamondShape()
                                     .fill(Color(red: 0.16, green: 0.96, blue: 0.60))
                                     .frame(width: 6, height: 6)
@@ -586,7 +596,7 @@ struct LevelsBottomPanel: View {
                                 .foregroundStyle(
                                     completed
                                         ? Color(red: 0.10, green: 0.12, blue: 0.17)
-                                        : (unlocked ? Color.white : Color.white.opacity(0.28))
+                                        : (unlocked ? (isBoss ? Color(red: 1.0, green: 0.88, blue: 0.44) : Color.white) : Color.white.opacity(0.28))
                                 )
 
                             if let best = engine.levelBestTimes[lv] {
@@ -611,8 +621,8 @@ struct LevelsBottomPanel: View {
                                         )
                                         : LinearGradient(
                                             colors: [
-                                                Color(red: 0.17, green: 0.20, blue: 0.28).opacity(unlocked ? 1.0 : 0.48),
-                                                Color(red: 0.11, green: 0.13, blue: 0.19).opacity(unlocked ? 1.0 : 0.48)
+                                                (isBoss ? Color(red: 0.24, green: 0.21, blue: 0.16) : Color(red: 0.17, green: 0.20, blue: 0.28)).opacity(unlocked ? 1.0 : 0.52),
+                                                Color(red: 0.11, green: 0.13, blue: 0.19).opacity(unlocked ? 1.0 : 0.52)
                                             ],
                                             startPoint: .top,
                                             endPoint: .bottom
@@ -624,11 +634,13 @@ struct LevelsBottomPanel: View {
                                 .strokeBorder(
                                     completed
                                         ? Color(red: 1.0, green: 0.92, blue: 0.62).opacity(0.85)
-                                        : (isNextUp ? chapter.accentColor.opacity(0.95) : Color.white.opacity(unlocked ? 0.18 : 0.08)),
-                                    lineWidth: isNextUp ? 1.8 : 1.0
+                                        : (isNextUp
+                                            ? chapter.accentColor.opacity(0.95)
+                                            : (isBoss ? Color(red: 0.99, green: 0.80, blue: 0.30).opacity(unlocked ? 0.72 : 0.32) : Color.white.opacity(unlocked ? 0.18 : 0.08))),
+                                    lineWidth: (isNextUp || (isBoss && unlocked)) ? 1.6 : 1.0
                                 )
                         )
-                        .shadow(color: isNextUp ? chapter.accentColor.opacity(0.32) : .clear, radius: 7)
+                        .shadow(color: isNextUp ? chapter.accentColor.opacity(0.32) : (isBoss && unlocked && !completed ? Color(red: 0.98, green: 0.76, blue: 0.24).opacity(0.24) : .clear), radius: 7)
                     }
                     .buttonStyle(.plain)
                     .disabled(!unlocked)

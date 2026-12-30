@@ -399,6 +399,134 @@ enum LowPolyGeometry {
         )
     }
 
+    // MARK: - Realistic Architectural Safe Primitives (Beveled Cabinets, Hinges & 3-Spoke Handles)
+
+    /// Crisp 45-degree chamfered low-poly box for realistic rectangular safe bodies, doors & hinges.
+    static func beveledBox(
+        width: CGFloat,
+        height: CGFloat,
+        depth: CGFloat,
+        chamfer: CGFloat = 0.04,
+        color: NSColor,
+        metalness: CGFloat = 0.55,
+        roughness: CGFloat = 0.36,
+        emission: NSColor? = nil
+    ) -> SCNGeometry {
+        let box = SCNBox(width: width, height: height, length: depth, chamferRadius: chamfer)
+        box.chamferSegmentCount = 1
+        let mat = SCNMaterial()
+        mat.lightingModel = .physicallyBased
+        mat.diffuse.contents = color
+        mat.metalness.contents = metalness
+        mat.roughness.contents = roughness
+        if let emission {
+            mat.emission.contents = emission
+        }
+        box.materials = [mat]
+        return box
+    }
+
+    /// Hollow rectangular safe cabinet (top, bottom, left, right, back walls) so the front opens cleanly
+    /// to reveal the illuminated velvet treasure showcase inside!
+    static func makeRectCabinet(
+        width: CGFloat,
+        height: CGFloat,
+        depth: CGFloat,
+        wall: CGFloat,
+        outerColor: NSColor,
+        innerColor: NSColor,
+        metalness: CGFloat = 0.52,
+        roughness: CGFloat = 0.40
+    ) -> SCNNode {
+        let cabinet = SCNNode()
+        let halfW = width * 0.5
+        let halfH = height * 0.5
+        let zCenter = -depth * 0.5
+
+        let horizGeo = beveledBox(width: width, height: wall, depth: depth, chamfer: 0.04, color: outerColor, metalness: metalness, roughness: roughness)
+        let top = SCNNode(geometry: horizGeo)
+        top.position = SCNVector3(0, halfH - wall * 0.5, zCenter)
+        cabinet.addChildNode(top)
+
+        let bottom = SCNNode(geometry: horizGeo)
+        bottom.position = SCNVector3(0, -halfH + wall * 0.5, zCenter)
+        cabinet.addChildNode(bottom)
+
+        let sideGeo = beveledBox(width: wall, height: height - wall * 1.6, depth: depth, chamfer: 0.035, color: outerColor, metalness: metalness, roughness: roughness)
+        let left = SCNNode(geometry: sideGeo)
+        left.position = SCNVector3(-halfW + wall * 0.5, 0, zCenter)
+        cabinet.addChildNode(left)
+
+        let right = SCNNode(geometry: sideGeo)
+        right.position = SCNVector3(halfW - wall * 0.5, 0, zCenter)
+        cabinet.addChildNode(right)
+
+        // Warm bronze-plum interior backplate so open-door treasure showcase pops cleanly without whiteout!
+        let back = SCNNode(geometry: beveledBox(width: width - wall * 0.6, height: height - wall * 0.6, depth: 0.14, chamfer: 0.02, color: innerColor, metalness: 0.30, roughness: 0.58))
+        back.position = SCNVector3(0, 0, -depth + 0.07)
+        cabinet.addChildNode(back)
+
+        return cabinet
+    }
+
+    /// Two realistic external barrel hinges (mounted along the left hinge axis of rectangular safes).
+    static func addExternalHinges(
+        to parent: SCNNode,
+        sideX: CGFloat,
+        topY: CGFloat,
+        bottomY: CGFloat,
+        zPos: CGFloat,
+        armDir: CGFloat = 1.0,
+        bodyColor: NSColor,
+        pinColor: NSColor
+    ) {
+        let barrelGeo = facetedDisc(radius: 0.085, depth: 0.34, bevel: 0.02, segments: 8, color: bodyColor, metalness: 0.62, roughness: 0.34)
+        let pinCapGeo = facetedDisc(radius: 0.062, depth: 0.40, bevel: 0.015, segments: 8, color: pinColor, metalness: 0.86, roughness: 0.20)
+        let strapGeo = beveledBox(width: 0.34, height: 0.14, depth: 0.09, chamfer: 0.02, color: bodyColor, metalness: 0.60, roughness: 0.36)
+
+        for y in [topY, bottomY] {
+            let barrel = SCNNode(geometry: barrelGeo)
+            barrel.eulerAngles = SCNVector3(CGFloat.pi / 2, 0, 0)
+            barrel.position = SCNVector3(sideX, y, zPos)
+            parent.addChildNode(barrel)
+
+            let pin = SCNNode(geometry: pinCapGeo)
+            pin.eulerAngles = SCNVector3(CGFloat.pi / 2, 0, 0)
+            pin.position = SCNVector3(sideX, y, zPos)
+            parent.addChildNode(pin)
+
+            let strap = SCNNode(geometry: strapGeo)
+            strap.position = SCNVector3(sideX + armDir * 0.16, y, zPos + 0.02)
+            parent.addChildNode(strap)
+        }
+    }
+
+    /// Realistic 3-spoke safe wheel handle (shared spoke/tip geometries for minimal GPU draw cost).
+    static func makeThreeSpokeHandle(scale: CGFloat = 1.0, chromeColor: NSColor) -> SCNNode {
+        let handle = SCNNode()
+        let baseDisc = SCNNode(geometry: facetedDisc(radius: 0.18 * scale, depth: 0.08 * scale, bevel: 0.02 * scale, segments: 10, color: chromeColor, metalness: 0.88, roughness: 0.18))
+        handle.addChildNode(baseDisc)
+
+        let boss = SCNNode(geometry: facetedDisc(radius: 0.095 * scale, depth: 0.16 * scale, bevel: 0.025 * scale, segments: 8, color: chromeColor, metalness: 0.90, roughness: 0.16))
+        boss.position = SCNVector3(0, 0, 0.08 * scale)
+        handle.addChildNode(boss)
+
+        let spokeGeo = facetedIngot(width: 0.36 * scale, height: 0.058 * scale, depth: 0.058 * scale, taper: 0.80, color: chromeColor)
+        let tipGeo = facetedEllipsoid(rx: 0.042 * scale, ry: 0.042 * scale, rz: 0.042 * scale, rings: 4, sectors: 6, color: chromeColor, metalness: 0.92, roughness: 0.14)
+        for i in 0..<3 {
+            let a = CGFloat(i) / 3.0 * .pi * 2 + .pi / 2.0
+            let sp = SCNNode(geometry: spokeGeo)
+            sp.position = SCNVector3(cos(a) * 0.20 * scale, sin(a) * 0.20 * scale, 0.12 * scale)
+            sp.eulerAngles = SCNVector3(0, 0, a)
+            handle.addChildNode(sp)
+
+            let tip = SCNNode(geometry: tipGeo)
+            tip.position = SCNVector3(cos(a) * 0.38 * scale, sin(a) * 0.38 * scale, 0.12 * scale)
+            handle.addChildNode(tip)
+        }
+        return handle
+    }
+
     // MARK: - Detailed Gold Bullion, Coins & Bank Cash Helpers
 
     /// Detailed bank gold ingot with chamfered body + recessed top tray + gleaming raised mint bar.
@@ -416,6 +544,27 @@ enum LowPolyGeometry {
         ingot.addChildNode(topPlate)
 
         let stamp = SCNNode(geometry: facetedIngot(width: 0.25 * scale, height: 0.026 * scale, depth: 0.105 * scale, taper: 0.78, color: brightGold))
+        stamp.position = SCNVector3(0, 0.114 * scale, 0)
+        ingot.addChildNode(stamp)
+
+        return ingot
+    }
+
+    /// Detailed bank silver/platinum ingot with dark steel recess so facets read sharply under vault light.
+    static func makeDetailedSilverIngot(scale: CGFloat = 1.0) -> SCNNode {
+        let ingot = SCNNode()
+        let brightSilver = NSColor(red: 0.72, green: 0.78, blue: 0.88, alpha: 1.0)
+        let pureSilver = NSColor(red: 0.44, green: 0.50, blue: 0.62, alpha: 1.0)
+        let deepSteel = NSColor(red: 0.24, green: 0.29, blue: 0.38, alpha: 1.0)
+
+        let base = SCNNode(geometry: facetedIngot(width: 0.68 * scale, height: 0.175 * scale, depth: 0.34 * scale, taper: 0.72, color: pureSilver))
+        ingot.addChildNode(base)
+
+        let topPlate = SCNNode(geometry: facetedIngot(width: 0.45 * scale, height: 0.032 * scale, depth: 0.21 * scale, taper: 0.88, color: deepSteel))
+        topPlate.position = SCNVector3(0, 0.095 * scale, 0)
+        ingot.addChildNode(topPlate)
+
+        let stamp = SCNNode(geometry: facetedIngot(width: 0.25 * scale, height: 0.026 * scale, depth: 0.105 * scale, taper: 0.78, color: brightSilver))
         stamp.position = SCNVector3(0, 0.114 * scale, 0)
         ingot.addChildNode(stamp)
 
@@ -449,27 +598,36 @@ enum LowPolyGeometry {
         return bundle
     }
 
-    /// Small low-poly faceted gold coin stack.
-    static func makeGoldCoinStack(count: Int, radius: CGFloat = 0.085) -> SCNNode {
+    /// Clean flat-stacked low-poly faceted 24K gold coin stack.
+    static func makeGoldCoinStack(count: Int, radius: CGFloat = 0.085, thickness: CGFloat = 0.034) -> SCNNode {
         let stack = SCNNode()
         let coinGold = NSColor(red: 1.0, green: 0.83, blue: 0.28, alpha: 1.0)
-        let coinRim = NSColor(red: 0.90, green: 0.65, blue: 0.15, alpha: 1.0)
+        let coinRim = NSColor(red: 0.88, green: 0.62, blue: 0.14, alpha: 1.0)
+        let brightGeo = facetedDisc(
+            radius: radius,
+            depth: thickness,
+            bevel: thickness * 0.22,
+            segments: 10,
+            color: coinGold,
+            metalness: 0.88,
+            roughness: 0.18
+        )
+        let warmGeo = facetedDisc(
+            radius: radius,
+            depth: thickness,
+            bevel: thickness * 0.22,
+            segments: 10,
+            color: coinRim,
+            metalness: 0.88,
+            roughness: 0.20
+        )
         for i in 0..<count {
-            let coin = SCNNode(
-                geometry: facetedDisc(
-                    radius: radius,
-                    depth: 0.032,
-                    bevel: 0.008,
-                    segments: 8,
-                    color: i % 2 == 0 ? coinGold : coinRim,
-                    metalness: 0.88,
-                    roughness: 0.18
-                )
-            )
-            coin.eulerAngles = SCNVector3(CGFloat.pi / 2, 0, CGFloat(i) * 0.4)
-            let jitterX = CGFloat((i % 2 == 0 ? 1 : -1)) * 0.008
-            let jitterZ = CGFloat((i % 3 == 0 ? -1 : 1)) * 0.006
-            coin.position = SCNVector3(jitterX, CGFloat(i) * 0.034, jitterZ)
+            let coin = SCNNode(geometry: i % 2 == 0 ? brightGeo : warmGeo)
+            // Keep coins strictly horizontal (rotate X only; no Z tilt that puts coins on edge!)
+            coin.eulerAngles = SCNVector3(CGFloat.pi / 2, 0, 0)
+            let jitterX = CGFloat((i % 3) - 1) * 0.007
+            let jitterZ = CGFloat(((i + 1) % 3) - 1) * 0.006
+            coin.position = SCNVector3(jitterX, CGFloat(i) * (thickness + 0.003), jitterZ)
             stack.addChildNode(coin)
         }
         return stack
@@ -519,15 +677,308 @@ enum LowPolyGeometry {
         return crown
     }
 
-    // MARK: - Complete Low-Poly Showpiece Loot Dioramas
+    // MARK: - Complete Low-Poly Showpiece Loot Dioramas (4 Regular + 5 Rare)
 
     static func makeLootNode(for item: LootItem) -> SCNNode {
         switch item {
+        case .cashStacks: return makeCashStacksNode()
+        case .coinHoard: return makeCoinHoardNode()
+        case .silverGoldBars: return makeSilverGoldBarsNode()
+        case .gemsAndKey: return makeGemsAndKeyNode()
         case .goldenDuck: return makeGoldenDuckNode()
-        case .goldIngots: return makeGoldIngotsNode()
-        case .emeraldDiamond: return makeEmeraldDiamondNode()
         case .obsidianCat: return makeObsidianCatNode()
+        case .emeraldDiamond: return makeEmeraldDiamondNode()
+        case .goldIngots: return makeGoldIngotsNode()
+        case .grandMasterCrown: return makeGrandMasterCrownNode()
         }
+    }
+
+    // MARK: - 4 Regular Vault Rewards
+
+    private static func makeCashStacksNode() -> SCNNode {
+        let root = SCNNode()
+
+        let row1: [(SCNVector3, CGFloat)] = [
+            (SCNVector3(-0.36, -0.42,  0.04),  0.14),
+            (SCNVector3( 0.02, -0.42,  0.10), -0.05),
+            (SCNVector3( 0.38, -0.42, -0.02), -0.18)
+        ]
+        for (pos, ry) in row1 {
+            let b = makeCashBundle(scale: 1.04)
+            b.position = pos
+            b.eulerAngles = SCNVector3(0, ry + CGFloat.pi / 2, 0)
+            root.addChildNode(b)
+        }
+
+        let b4 = makeCashBundle(scale: 1.02)
+        b4.position = SCNVector3(-0.14, -0.28, 0.02)
+        b4.eulerAngles = SCNVector3(0, 0.18, 0)
+        root.addChildNode(b4)
+
+        let b5 = makeCashBundle(scale: 1.02)
+        b5.position = SCNVector3(0.18, -0.28, 0.04)
+        b5.eulerAngles = SCNVector3(0, -0.22, 0)
+        root.addChildNode(b5)
+
+        let bTop = makeCashBundle(scale: 1.04)
+        bTop.position = SCNVector3(0.0, -0.14, 0.03)
+        bTop.eulerAngles = SCNVector3(0.04, 0.38, 0.03)
+        root.addChildNode(bTop)
+
+        let c1 = makeGoldCoinStack(count: 4, radius: 0.088, thickness: 0.036)
+        c1.position = SCNVector3(-0.34, -0.47, 0.40)
+        root.addChildNode(c1)
+
+        let c2 = makeLeaningCoin(radius: 0.088)
+        c2.position = SCNVector3(0.32, -0.42, 0.42)
+        c2.eulerAngles = SCNVector3(-0.35, 0.25, 0.12)
+        root.addChildNode(c2)
+
+        root.scale = SCNVector3(1.10, 1.10, 1.10)
+        root.position = SCNVector3(0, 0.04, 0)
+        root.eulerAngles = SCNVector3(0.14, -0.22, 0)
+        return root
+    }
+
+    private static func makeCoinHoardNode() -> SCNNode {
+        let root = SCNNode()
+
+        let towers: [(SCNVector3, Int, CGFloat)] = [
+            (SCNVector3(-0.46, -0.47,  0.04),  5, 0.120),
+            (SCNVector3(-0.22, -0.47, -0.06),  8, 0.128),
+            (SCNVector3( 0.04, -0.47, -0.02), 11, 0.132),
+            (SCNVector3( 0.29, -0.47, -0.06),  7, 0.126),
+            (SCNVector3( 0.49, -0.47,  0.08),  4, 0.118),
+            (SCNVector3(-0.10, -0.47,  0.24),  6, 0.122),
+            (SCNVector3( 0.20, -0.47,  0.22),  5, 0.120)
+        ]
+
+        for (pos, count, rad) in towers {
+            let stack = makeGoldCoinStack(count: count, radius: rad, thickness: 0.046)
+            stack.position = pos
+            root.addChildNode(stack)
+        }
+
+        let lean1 = makeLeaningCoin(radius: 0.115)
+        lean1.position = SCNVector3(-0.34, -0.39, 0.36)
+        lean1.eulerAngles = SCNVector3(-0.38, 0.32, 0.12)
+        root.addChildNode(lean1)
+
+        let lean2 = makeLeaningCoin(radius: 0.112)
+        lean2.position = SCNVector3(0.05, -0.39, 0.44)
+        lean2.eulerAngles = SCNVector3(-0.34, -0.14, -0.08)
+        root.addChildNode(lean2)
+
+        let lean3 = makeLeaningCoin(radius: 0.108)
+        lean3.position = SCNVector3(0.39, -0.40, 0.35)
+        lean3.eulerAngles = SCNVector3(-0.40, -0.35, 0.10)
+        root.addChildNode(lean3)
+
+        root.eulerAngles = SCNVector3(0.14, -0.20, 0)
+        return root
+    }
+
+    private static func makeSilverGoldBarsNode() -> SCNNode {
+        let root = SCNNode()
+
+        // 2 dark-platinum silver bars spaced cleanly so facets & stamps contrast boldly with gold!
+        let silver1 = makeDetailedSilverIngot(scale: 1.04)
+        silver1.position = SCNVector3(-0.31, -0.40, 0.12)
+        silver1.eulerAngles = SCNVector3(0, 0.38, 0)
+        root.addChildNode(silver1)
+
+        let silver2 = makeDetailedSilverIngot(scale: 1.04)
+        silver2.position = SCNVector3(0.31, -0.40, -0.06)
+        silver2.eulerAngles = SCNVector3(0, -0.32, 0)
+        root.addChildNode(silver2)
+
+        let goldTop = makeDetailedGoldIngot(scale: 1.08)
+        goldTop.position = SCNVector3(0.0, -0.21, 0.03)
+        goldTop.eulerAngles = SCNVector3(0, 0.12, 0)
+        root.addChildNode(goldTop)
+
+        let cL = makeGoldCoinStack(count: 5, radius: 0.088, thickness: 0.038)
+        cL.position = SCNVector3(-0.56, -0.47, 0.34)
+        root.addChildNode(cL)
+
+        let cR = makeGoldCoinStack(count: 4, radius: 0.086, thickness: 0.038)
+        cR.position = SCNVector3(0.54, -0.47, 0.34)
+        root.addChildNode(cR)
+
+        root.scale = SCNVector3(1.06, 1.06, 1.06)
+        root.position = SCNVector3(0, 0.02, 0)
+        root.eulerAngles = SCNVector3(0.14, -0.18, 0)
+        return root
+    }
+
+    private static func makeGemsAndKeyNode() -> SCNNode {
+        let root = SCNNode()
+        let keyGold = NSColor(red: 1.0, green: 0.81, blue: 0.24, alpha: 1.0)
+        let keyDarkGold = NSColor(red: 0.86, green: 0.62, blue: 0.14, alpha: 1.0)
+        let rubyCol = NSColor(red: 0.96, green: 0.18, blue: 0.30, alpha: 1.0)
+        let rubyEmit = NSColor(red: 0.34, green: 0.03, blue: 0.08, alpha: 1.0)
+        let sapphireCol = NSColor(red: 0.18, green: 0.56, blue: 0.99, alpha: 1.0)
+        let sapphireEmit = NSColor(red: 0.04, green: 0.16, blue: 0.38, alpha: 1.0)
+        let amethystCol = NSColor(red: 0.74, green: 0.34, blue: 0.98, alpha: 1.0)
+        let amethystEmit = NSColor(red: 0.22, green: 0.06, blue: 0.34, alpha: 1.0)
+
+        let keyNode = SCNNode()
+        let bow = SCNNode(geometry: facetedRing(innerRadius: 0.12, outerRadius: 0.23, depth: 0.075, bevel: 0.02, segments: 8, color: keyGold, metalness: 0.88, roughness: 0.18))
+        bow.position = SCNVector3(-0.34, 0, 0)
+        keyNode.addChildNode(bow)
+
+        let bowCenterGem = SCNNode(geometry: facetedDiamond(radius: 0.075, topHeight: 0.04, bottomHeight: 0.04, segments: 6, color: rubyCol, emission: rubyEmit))
+        bowCenterGem.eulerAngles = SCNVector3(CGFloat.pi / 2, 0, 0)
+        bowCenterGem.position = SCNVector3(-0.34, 0, 0)
+        keyNode.addChildNode(bowCenterGem)
+
+        let collar = SCNNode(geometry: facetedDisc(radius: 0.075, depth: 0.08, bevel: 0.018, segments: 6, color: keyDarkGold, metalness: 0.86, roughness: 0.20))
+        collar.eulerAngles = SCNVector3(0, CGFloat.pi / 2, 0)
+        collar.position = SCNVector3(-0.10, 0, 0)
+        keyNode.addChildNode(collar)
+
+        let shaft = SCNNode(geometry: facetedIngot(width: 0.64, height: 0.075, depth: 0.075, taper: 0.92, color: keyGold))
+        shaft.position = SCNVector3(0.22, 0, 0)
+        keyNode.addChildNode(shaft)
+
+        let tooth1 = SCNNode(geometry: facetedIngot(width: 0.085, height: 0.18, depth: 0.065, taper: 0.86, color: keyGold))
+        tooth1.position = SCNVector3(0.46, -0.10, 0)
+        keyNode.addChildNode(tooth1)
+
+        let tooth2 = SCNNode(geometry: facetedIngot(width: 0.075, height: 0.13, depth: 0.065, taper: 0.86, color: keyGold))
+        tooth2.position = SCNVector3(0.32, -0.075, 0)
+        keyNode.addChildNode(tooth2)
+
+        keyNode.position = SCNVector3(0.02, -0.16, -0.05)
+        keyNode.eulerAngles = SCNVector3(-0.22, -0.18, 0.28)
+        root.addChildNode(keyNode)
+
+        let ruby = SCNNode(geometry: facetedDiamond(radius: 0.24, topHeight: 0.12, bottomHeight: 0.22, segments: 7, color: rubyCol, emission: rubyEmit))
+        ruby.position = SCNVector3(-0.34, -0.29, 0.26)
+        ruby.eulerAngles = SCNVector3(0.24, 0.3, -0.18)
+        root.addChildNode(ruby)
+
+        let sapphire = SCNNode(geometry: facetedDiamond(radius: 0.22, topHeight: 0.11, bottomHeight: 0.20, segments: 6, color: sapphireCol, emission: sapphireEmit))
+        sapphire.position = SCNVector3(0.34, -0.30, 0.24)
+        sapphire.eulerAngles = SCNVector3(0.18, -0.4, 0.22)
+        root.addChildNode(sapphire)
+
+        let amethyst = SCNNode(geometry: facetedDiamond(radius: 0.17, topHeight: 0.09, bottomHeight: 0.15, segments: 6, color: amethystCol, emission: amethystEmit))
+        amethyst.position = SCNVector3(0.02, -0.35, 0.36)
+        amethyst.eulerAngles = SCNVector3(-0.25, 0.2, 0.12)
+        root.addChildNode(amethyst)
+
+        let c = makeGoldCoinStack(count: 4, radius: 0.082, thickness: 0.036)
+        c.position = SCNVector3(-0.56, -0.47, 0.08)
+        root.addChildNode(c)
+
+        root.scale = SCNVector3(1.06, 1.06, 1.06)
+        root.position = SCNVector3(0, 0.02, 0)
+        root.eulerAngles = SCNVector3(0.12, -0.16, 0)
+        return root
+    }
+
+    // MARK: - 5 Rare Boss Vault Rewards (Levels 10, 20, 30, 40, 50)
+
+    private static func makeGrandMasterCrownNode() -> SCNNode {
+        let root = SCNNode()
+        let gold = NSColor(red: 1.0, green: 0.81, blue: 0.22, alpha: 1.0)
+        let brightGold = NSColor(red: 1.0, green: 0.90, blue: 0.44, alpha: 1.0)
+        let emeraldVelvet = NSColor(red: 0.06, green: 0.38, blue: 0.25, alpha: 1.0)
+        let emeraldGem = NSColor(red: 0.18, green: 0.96, blue: 0.64, alpha: 1.0)
+        let emeraldEmit = NSColor(red: 0.05, green: 0.36, blue: 0.22, alpha: 1.0)
+        let rubyGem = NSColor(red: 0.98, green: 0.18, blue: 0.30, alpha: 1.0)
+        let rubyEmit = NSColor(red: 0.36, green: 0.04, blue: 0.08, alpha: 1.0)
+
+        let crown = SCNNode()
+        crown.position = SCNVector3(0.0, -0.26, 0.0)
+
+        let lowerRim = SCNNode(geometry: facetedRing(innerRadius: 0.34, outerRadius: 0.45, depth: 0.07, bevel: 0.018, segments: 12, color: brightGold, metalness: 0.92, roughness: 0.16))
+        lowerRim.eulerAngles = SCNVector3(CGFloat.pi / 2, 0, 0)
+        lowerRim.position = SCNVector3(0, -0.14, 0)
+        crown.addChildNode(lowerRim)
+
+        let mainBand = SCNNode(geometry: facetedRing(innerRadius: 0.33, outerRadius: 0.43, depth: 0.22, bevel: 0.025, segments: 12, color: gold, metalness: 0.90, roughness: 0.18))
+        mainBand.eulerAngles = SCNVector3(CGFloat.pi / 2, 0, 0)
+        mainBand.position = SCNVector3(0, -0.02, 0)
+        crown.addChildNode(mainBand)
+
+        let dome = SCNNode(geometry: facetedEllipsoid(rx: 0.34, ry: 0.27, rz: 0.34, rings: 5, sectors: 10, color: emeraldVelvet, metalness: 0.15, roughness: 0.62))
+        dome.position = SCNVector3(0, 0.08, 0)
+        crown.addChildNode(dome)
+
+        // Share spike, pearl, and gem geometries across all 8 crown points for minimal GPU overhead!
+        let cardinalSpikeGeo = facetedDiamond(radius: 0.095, topHeight: 0.02, bottomHeight: 0.30, segments: 4, color: gold)
+        let minorSpikeGeo = facetedDiamond(radius: 0.075, topHeight: 0.02, bottomHeight: 0.21, segments: 4, color: gold)
+        let cardinalPearlGeo = facetedEllipsoid(rx: 0.045, ry: 0.045, rz: 0.045, rings: 4, sectors: 6, color: brightGold, metalness: 0.94, roughness: 0.14)
+        let minorPearlGeo = facetedEllipsoid(rx: 0.035, ry: 0.035, rz: 0.035, rings: 4, sectors: 6, color: brightGold, metalness: 0.94, roughness: 0.14)
+        let emeraldBandGeo = facetedDiamond(radius: 0.068, topHeight: 0.032, bottomHeight: 0.045, segments: 6, color: emeraldGem, emission: emeraldEmit)
+        let rubyBandGeo = facetedDiamond(radius: 0.052, topHeight: 0.032, bottomHeight: 0.045, segments: 6, color: rubyGem, emission: rubyEmit)
+
+        let spikeCount = 8
+        for i in 0..<spikeCount {
+            let a = CGFloat(i) / CGFloat(spikeCount) * .pi * 2
+            let isCardinal = (i % 2 == 0)
+            let spikeHeight: CGFloat = isCardinal ? 0.30 : 0.21
+
+            let spike = SCNNode(geometry: isCardinal ? cardinalSpikeGeo : minorSpikeGeo)
+            spike.eulerAngles = SCNVector3(0, -a, CGFloat.pi)
+            spike.position = SCNVector3(cos(a) * 0.39, 0.09 + spikeHeight * 0.45, sin(a) * 0.39)
+            crown.addChildNode(spike)
+
+            let pearl = SCNNode(geometry: isCardinal ? cardinalPearlGeo : minorPearlGeo)
+            pearl.position = SCNVector3(cos(a) * 0.395, 0.09 + spikeHeight * 0.95, sin(a) * 0.395)
+            crown.addChildNode(pearl)
+
+            let gem = SCNNode(geometry: isCardinal ? emeraldBandGeo : rubyBandGeo)
+            gem.position = SCNVector3(cos(a) * 0.445, -0.02, sin(a) * 0.445)
+            gem.eulerAngles = SCNVector3(0, -a, CGFloat.pi / 2)
+            crown.addChildNode(gem)
+        }
+
+        // Levitating Grand Master emerald diamond + gently spinning golden halo ring!
+        let topDiamond = SCNNode(geometry: facetedDiamond(radius: 0.18, topHeight: 0.11, bottomHeight: 0.22, segments: 8, color: emeraldGem, emission: emeraldEmit))
+        topDiamond.position = SCNVector3(0, 0.56, 0)
+        let gemHover = SCNAction.sequence([
+            SCNAction.moveBy(x: 0, y: 0.05, z: 0, duration: 1.4),
+            SCNAction.moveBy(x: 0, y: -0.05, z: 0, duration: 1.4)
+        ])
+        gemHover.timingMode = .easeInEaseOut
+        topDiamond.runAction(.repeatForever(gemHover))
+        topDiamond.runAction(.repeatForever(SCNAction.rotateBy(x: 0, y: .pi * 2, z: 0, duration: 6.0)))
+        crown.addChildNode(topDiamond)
+
+        let halo = SCNNode(geometry: facetedRing(innerRadius: 0.23, outerRadius: 0.265, depth: 0.025, bevel: 0.008, segments: 12, color: brightGold, metalness: 0.92, roughness: 0.15, emission: NSColor(red: 0.35, green: 0.24, blue: 0.04, alpha: 1.0)))
+        halo.eulerAngles = SCNVector3(CGFloat.pi / 2 + 0.28, 0, 0.22)
+        halo.position = SCNVector3(0, 0.56, 0)
+        halo.runAction(.repeatForever(SCNAction.rotateBy(x: 0, y: -.pi * 2, z: 0, duration: 5.2)))
+        crown.addChildNode(halo)
+
+        crown.eulerAngles = SCNVector3(0.06, 0.18, 0)
+        root.addChildNode(crown)
+
+        let leftBar = makeDetailedGoldIngot(scale: 0.78)
+        leftBar.position = SCNVector3(-0.54, -0.42, 0.22)
+        leftBar.eulerAngles = SCNVector3(0, 0.58, 0)
+        root.addChildNode(leftBar)
+
+        let rightBar = makeDetailedGoldIngot(scale: 0.78)
+        rightBar.position = SCNVector3(0.54, -0.42, 0.22)
+        rightBar.eulerAngles = SCNVector3(0, -0.58, 0)
+        root.addChildNode(rightBar)
+
+        let c1 = makeGoldCoinStack(count: 4, radius: 0.080, thickness: 0.035)
+        c1.position = SCNVector3(-0.24, -0.47, 0.44)
+        root.addChildNode(c1)
+
+        let c2 = makeGoldCoinStack(count: 5, radius: 0.080, thickness: 0.035)
+        c2.position = SCNVector3(0.24, -0.47, 0.44)
+        root.addChildNode(c2)
+
+        root.scale = SCNVector3(1.08, 1.08, 1.08)
+        root.position = SCNVector3(0, 0.03, 0)
+        root.eulerAngles = SCNVector3(0.12, -0.18, 0)
+        return root
     }
 
     private static func makeGoldenDuckNode() -> SCNNode {

@@ -55,7 +55,7 @@ final class SafeGameEngine: ObservableObject {
     }
     @Published var flash: FeedbackFlash = .none
     @Published var wrongDirectionWarning: Bool = false
-    @Published var currentLoot: LootItem = .goldenDuck
+    @Published var currentLoot: LootItem = .cashStacks
     @Published var trophyInspectItem: LootItem = .goldenDuck
     @Published var discoveredLoot: Set<LootItem> = []
     @Published var isNewLootDiscovery: Bool = false
@@ -373,13 +373,20 @@ final class SafeGameEngine: ObservableObject {
         combination = combo
         directions = dirs
 
-        // Reward variety: prioritize undiscovered loot so players unlock all 4 dioramas smoothly
-        let undiscovered = LootItem.allCases.filter { !discoveredLoot.contains($0) }
-        if !undiscovered.isEmpty && (level == 1 || level % 2 == 0) {
-            currentLoot = undiscovered.first ?? .goldenDuck
+        // Boss levels (10, 20, 30, 40, 50) guarantee their signature Rare 3D diorama;
+        // regular levels rotate cleanly across the 4 regular vault rewards!
+        if let bossRare = LootItem.rareReward(forBossLevel: level) {
+            currentLoot = bossRare
         } else {
-            let others = LootItem.allCases.filter { $0 != currentLoot }
-            currentLoot = others.randomElement() ?? .goldenDuck
+            let regulars = LootItem.regularItems
+            let undiscoveredRegulars = regulars.filter { !discoveredLoot.contains($0) }
+            if let firstNew = undiscoveredRegulars.first {
+                currentLoot = firstNew
+            } else {
+                let idx = (level - 1) % regulars.count
+                let candidate = regulars[idx]
+                currentLoot = (candidate == currentLoot) ? regulars[(idx + 1) % regulars.count] : candidate
+            }
         }
 
         prepareSceneForRound(animatedDoorClose: animatedDoorClose)
@@ -564,10 +571,11 @@ final class SafeGameEngine: ObservableObject {
             return
         }
 
-        if dist <= 2 && (matchesRequiredDirection || engagedTargetZone) {
+        if dist <= 1 && (matchesRequiredDirection || engagedTargetZone) {
             haptics.playApproachTick(distance: dist)
             sound.playDialTick()
         } else {
+            haptics.playRegularDialTick()
             sound.playDialTick()
         }
     }
