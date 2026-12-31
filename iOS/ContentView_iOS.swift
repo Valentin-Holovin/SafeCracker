@@ -393,26 +393,14 @@ struct ContentView_iOS: View {
                 engine.enterCurrentCampaignLevel()
             }
 
-            HStack(spacing: isSE ? 8 : 10) {
-                MenuSecondaryButton(
-                    iconName: "square.grid.3x3.fill",
-                    iconColor: engine.activeChapter.accentColor,
-                    title: l.levelsButton,
-                    badgeText: "\(engine.completedLevels.count)/\(VaultConfig.totalLevels)",
-                    badgeColor: engine.activeChapter.accentColor
-                ) {
-                    engine.enterLevels()
-                }
-
-                MenuSecondaryButton(
-                    iconName: "infinity",
-                    iconColor: Color(red: 0.76, green: 0.54, blue: 1.0),
-                    title: l.endlessButton,
-                    badgeText: "\(engine.endlessCurrentLevel)",
-                    badgeColor: Color(red: 0.76, green: 0.54, blue: 1.0)
-                ) {
-                    engine.enterEndlessMode()
-                }
+            MenuSecondaryButton(
+                iconName: "square.grid.3x3.fill",
+                iconColor: engine.activeChapter.accentColor,
+                title: l.levelsButton,
+                badgeText: "\(engine.completedLevels.count)/\(VaultConfig.totalLevels)",
+                badgeColor: engine.activeChapter.accentColor
+            ) {
+                engine.enterLevels()
             }
         }
     }
