@@ -74,9 +74,13 @@ final class SafeGameEngine: ObservableObject {
     @Published var flash: FeedbackFlash = .none
     @Published var wrongDirectionWarning: Bool = false
     @Published var currentLoot: LootItem = .cashStacks
-    @Published var trophyInspectItem: LootItem = .goldenDuck
+    @Published var trophyInspectItem: LootItem = .cashStacks
     @Published var discoveredLoot: Set<LootItem> = []
     @Published var isNewLootDiscovery: Bool = false
+    @Published var showcaseTab: ShowcaseTab = .trophies
+    @Published var selectedDialStyle: DialStyle = .classic
+    @Published var previewedDialStyle: DialStyle = .classic
+    @Published var celebrationBurstID: UUID? = nil
     @Published var bestTime: TimeInterval?
     @Published var vaultsCracked: Int = 0
     @Published var currentStreak: Int = 0
@@ -84,11 +88,13 @@ final class SafeGameEngine: ObservableObject {
     // Isolated high-frequency display models & non-published physics state
     let timerModel = TimerDisplayModel()
     let dialReadout = DialReadoutModel()
+    let gameCenter = GameCenterManager.shared
     private var dialAngleDegrees: Double = 0.0
     private var currentTick: Int = 0
     private var elapsedTime: TimeInterval = 0.0
     private var forcePressure: Double = 0.0
     private var roundStartDate: Date = Date()
+    private var lastHeartbeatSlot: Int = -1
 
     let sceneController = VaultSceneController()
     private let haptics = HapticEngine()
@@ -118,6 +124,7 @@ final class SafeGameEngine: ObservableObject {
     private let levelBestTimesKey = "SafeCracker.levelBestTimes.v1"
     private let levelStarsKey = "SafeCracker.levelStars.v1"
     private let endlessLevelKey = "SafeCracker.endlessCurrentLevel.v1"
+    private let dialStyleKey = "SafeCracker.selectedDialStyle.v1"
 
     var l10n: L10n { L10n(lang: language) }
 
@@ -176,13 +183,24 @@ final class SafeGameEngine: ObservableObject {
         activeChapter.speedStarTimeLimit
     }
 
+    func isDialStyleUnlocked(_ style: DialStyle) -> Bool {
+        totalStarsEarned >= style.requiredStars
+    }
+
+    var unlockedDialStylesCount: Int {
+        DialStyle.allCases.filter { isDialStyleUnlocked($0) }.count
+    }
+
     init() {
         loadStats()
         refreshDailyStatus()
         setupAppLifecycleObservers()
         selectedChapterTab = VaultChapter.forLevel(highestUnlockedLevel)
+        previewedDialStyle = selectedDialStyle
+        sceneController.setDialStyle(selectedDialStyle)
         sceneController.applyChapterTheme(activeChapter)
         sceneController.setPresentationMode(.menuHero, animated: false)
+        gameCenter.authenticateIfAvailable()
     }
 
     deinit {
@@ -334,10 +352,43 @@ final class SafeGameEngine: ObservableObject {
         haptics.playUIClick()
         stopTimer()
         stopTargetRumble()
+        showcaseTab = .trophies
+        previewedDialStyle = selectedDialStyle
         screen = .trophies
+        sceneController.setBlindDial(false)
+        sceneController.setDialStyle(selectedDialStyle)
         sceneController.applyChapterTheme(VaultChapter.forLevel(highestUnlockedLevel))
-        let initial = LootItem.allCases.first(where: { discoveredLoot.contains($0) }) ?? .goldenDuck
+        let initial = LootItem.allCases.first(where: { discoveredLoot.contains($0) }) ?? .cashStacks
         selectTrophyInGallery(initial, animated: true)
+    }
+
+    func selectShowcaseTab(_ tab: ShowcaseTab) {
+        guard tab != showcaseTab else { return }
+        haptics.playUIClick()
+        showcaseTab = tab
+        switch tab {
+        case .trophies:
+            previewedDialStyle = selectedDialStyle
+            sceneController.setDialStyle(selectedDialStyle)
+            selectTrophyInGallery(trophyInspectItem, animated: true)
+        case .dialStyles:
+            previewedDialStyle = selectedDialStyle
+            sceneController.setDialStyle(selectedDialStyle)
+            sceneController.setPresentationMode(.dialPreview, animated: true)
+        }
+    }
+
+    func selectDialStyleInShowcase(_ style: DialStyle) {
+        previewedDialStyle = style
+        sceneController.setDialStyle(style)
+        if isDialStyleUnlocked(style) {
+            selectedDialStyle = style
+            UserDefaults.standard.set(style.rawValue, forKey: dialStyleKey)
+            haptics.playPinLocked()
+            sound.playPinLocked()
+        } else {
+            haptics.playUIClick()
+        }
     }
 
     func selectTrophyInGallery(_ item: LootItem, animated: Bool = true) {
@@ -365,8 +416,10 @@ final class SafeGameEngine: ObservableObject {
         dialAngleDegrees = 0.0
         currentTick = 0
         dialReadout.currentTick = 0
+        previewedDialStyle = selectedDialStyle
         screen = .menu
         sceneController.setBlindDial(false)
+        sceneController.setDialStyle(selectedDialStyle)
         sceneController.applyChapterTheme(VaultChapter.forLevel(highestUnlockedLevel))
         sceneController.updateDialAngle(0.0)
         sceneController.setPresentationMode(.menuHero, animated: true)
@@ -603,6 +656,8 @@ final class SafeGameEngine: ObservableObject {
         lastRoundStars = 0
         lastRoundNoMistakes = false
         lastRoundFastEnough = false
+        celebrationBurstID = nil
+        lastHeartbeatSlot = -1
         flash = .none
         dialAngleDegrees = 0.0
         currentTick = 0
@@ -633,7 +688,18 @@ final class SafeGameEngine: ObservableObject {
         guard !showHowToPlay, !showSettings, abs(deltaDegrees) > 0.001 else { return }
 
         if screen == .trophies {
-            if discoveredLoot.contains(trophyInspectItem) {
+            if showcaseTab == .dialStyles {
+                dialAngleDegrees += deltaDegrees
+                sceneController.updateDialAngle(dialAngleDegrees)
+                let total = VaultConfig.tickCount
+                let rawSteps = Int(round(dialAngleDegrees / (360.0 / Double(total))))
+                let newTick = ((-rawSteps) % total + total) % total
+                if newTick != currentTick {
+                    currentTick = newTick
+                    haptics.playRegularDialTick()
+                    sound.playDialTick()
+                }
+            } else if discoveredLoot.contains(trophyInspectItem) {
                 sceneController.rotateLootTurntable(byRadians: CGFloat(deltaDegrees * .pi / 180.0))
             }
             return
@@ -879,6 +945,25 @@ final class SafeGameEngine: ObservableObject {
         }
         saveStats()
 
+        // Report progress & unlock achievements cleanly in Apple Game Center (if authenticated)
+        gameCenter.reportProgress(
+            totalStars: totalStarsEarned,
+            vaultsCracked: vaultsCracked,
+            currentStreak: currentStreak,
+            completedLevels: completedLevels,
+            discoveredLoot: discoveredLoot
+        )
+
+        let shouldCelebrate = (lastRoundStars >= 3) || currentLoot.isRare || isCurrentLevelBoss
+        if shouldCelebrate {
+            celebrationBurstID = UUID()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.56) { [weak self] in
+                guard let self, self.screen == .playing, self.phase == .unlocking || self.phase == .cracked else { return }
+                self.haptics.playCelebrationBurst()
+                self.sound.playCelebrationChime()
+            }
+        }
+
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.72) { [weak self] in
             guard let self, self.screen == .playing, self.phase == .unlocking else { return }
             self.phase = .cracked
@@ -920,6 +1005,7 @@ final class SafeGameEngine: ObservableObject {
 
     private func startTimer() {
         timerStarted = true
+        lastHeartbeatSlot = -1
         roundStartDate = Date().addingTimeInterval(-elapsedTime)
         let startDate = roundStartDate
         let limit = roundTimeLimit
@@ -936,6 +1022,15 @@ final class SafeGameEngine: ObservableObject {
                     self.timerModel.countdownRemaining = remaining
                     if remaining <= 0.0 {
                         self.triggerTimeoutFailure()
+                    } else if remaining <= 5.0 {
+                        // Subtle audio clock tick ONLY (zero competing haptics so dial feel stays 100% pure!);
+                        // visual urgency is driven by the pulsing crimson edge vignette!
+                        let isFinal = remaining <= 2.5
+                        let slot = isFinal ? Int(floor(remaining * 2.0)) : Int(floor(remaining))
+                        if slot != self.lastHeartbeatSlot {
+                            self.lastHeartbeatSlot = slot
+                            self.sound.playTimerUrgentTick(finalSeconds: isFinal)
+                        }
                     }
                 }
             }
@@ -1012,6 +1107,13 @@ final class SafeGameEngine: ObservableObject {
 
         if let rawList = UserDefaults.standard.stringArray(forKey: discoveredLootKey) {
             discoveredLoot = Set(rawList.compactMap { LootItem(rawValue: $0) })
+        }
+        if let styleRaw = UserDefaults.standard.string(forKey: dialStyleKey),
+           let savedStyle = DialStyle(rawValue: styleRaw),
+           totalStarsEarned >= savedStyle.requiredStars {
+            selectedDialStyle = savedStyle
+        } else {
+            selectedDialStyle = .classic
         }
         if let langRaw = UserDefaults.standard.string(forKey: languageKey),
            let savedLang = AppLanguage(rawValue: langRaw) {

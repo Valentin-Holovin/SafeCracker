@@ -1059,14 +1059,184 @@ struct L10n {
 
     var iosGuideStep3Detail: String {
         switch lang {
-        case .en: return "When you feel the strong continuous vibration, tap LOCK PIN (or tap the center hub) to lock it in."
-        case .ru: return "Поймал сильную непрерывную вибрацию — нажми ЗАФИКСИРОВАТЬ или тапни по центру диска."
-        case .uk: return "Спіймав сильну безперервну вібрацію — натисни ЗАФІКСУВАТИ або тапни по центру диска."
-        case .es: return "Cuando sientas la vibración continua fuerte, pulsa FIJAR NÚMERO o toca el centro del dial."
-        case .de: return "Bei starker Dauer-Vibration tippe auf EINRASTEN oder direkt in die Mitte des Rads."
-        case .fr: return "Dès la forte vibration continue, touchez VERROUILLER ou tapez au centre du cadran."
-        case .ja: return "強い連続振動を感じたら「ロックする」か中央をタップして確定します。"
-        case .zh: return "感受到强烈持续震动时，点击「锁定数字」或轻点转盘中心即可锁定。"
+        case .en: return "When you feel the deep heavy mechanical drop, tap LOCK PIN (or tap the center hub) to lock it in."
+        case .ru: return "Почувствовал глубокий тяжёлый «провал» механизма — нажми ЗАФИКСИРОВАТЬ или тапни по центру диска."
+        case .uk: return "Відчув глибокий важкий «провал» механізму — натисни ЗАФІКСУВАТИ або тапни по центру диска."
+        case .es: return "Cuando sientas el clic profundo y pesado del mecanismo, pulsa FIJAR NÚMERO o toca el centro."
+        case .de: return "Spürst du das tiefe mechanische Einrasten, tippe auf EINRASTEN oder direkt in die Mitte."
+        case .fr: return "Dès le déclic profond et lourd du mécanisme, touchez VERROUILLER ou tapez au centre."
+        case .ja: return "深く重い手応えを感じたら「ロックする」か中央をタップして確定します。"
+        case .zh: return "感受到沉重的机械落锁感时，点击「锁定数字」或轻点转盘中心即可锁定。"
+        }
+    }
+
+    // MARK: - Trophy Showcase, Star-Unlocked Dial Styles & Game Center
+
+    var showcaseTabTrophies: String {
+        switch lang {
+        case .en: return "TROPHIES"
+        case .ru: return "ТРОФЕИ"
+        case .uk: return "ТРОФЕЇ"
+        case .es: return "TROFEOS"
+        case .de: return "TROPHÄEN"
+        case .fr: return "TROPHÉES"
+        case .ja: return "トロフィー"
+        case .zh: return "奖杯"
+        }
+    }
+
+    var showcaseTabDials: String {
+        switch lang {
+        case .en: return "DIAL STYLES"
+        case .ru: return "СТИЛИ ДИСКА"
+        case .uk: return "СТИЛІ ДИСКА"
+        case .es: return "ESTILOS"
+        case .de: return "DIAL-STILE"
+        case .fr: return "STYLES"
+        case .ja: return "ダイヤル"
+        case .zh: return "转盘样式"
+        }
+    }
+
+    var regularTreasuresHeader: String {
+        switch lang {
+        case .en: return "VAULT LOOT"
+        case .ru: return "ОБЫЧНАЯ ДОБЫЧА"
+        case .uk: return "ЗВИЧАЙНА ЗДОБИЧ"
+        case .es: return "BOTÍN COMÚN"
+        case .de: return "TRESOR-BEUTE"
+        case .fr: return "BUTIN COURANT"
+        case .ja: return "通常トレジャー"
+        case .zh: return "常规宝藏"
+        }
+    }
+
+    var rareBossRelicsHeader: String {
+        switch lang {
+        case .en: return "BOSS RELICS"
+        case .ru: return "РЕДКИЕ БОСС-РЕЛИКВИИ"
+        case .uk: return "РІДКІСНІ БОС-РЕЛІКВІЇ"
+        case .es: return "RELIQUIAS DE JEFE"
+        case .de: return "BOSS-RELIKTE"
+        case .fr: return "RELIQUES DE BOSS"
+        case .ja: return "ボス限定レリック"
+        case .zh: return "首领稀有遗物"
+        }
+    }
+
+    func lockedLootHint(for item: LootItem) -> String {
+        if let bossLv = item.bossLevel {
+            switch lang {
+            case .en: return "Crack Boss Level \(bossLv) to unlock this 3D relic"
+            case .ru: return "Пройди босс-уровень \(bossLv), чтобы открыть реликвию"
+            case .uk: return "Пройди бос-рівень \(bossLv), щоб відкрити реліквію"
+            case .es: return "Supera el nivel jefe \(bossLv) para desbloquear"
+            case .de: return "Schaffe Boss-Level \(bossLv) zum Freischalten"
+            case .fr: return "Battez le niveau boss \(bossLv) pour débloquer"
+            case .ja: return "ボスレベル\(bossLv)クリアで解放"
+            case .zh: return "通关第 \(bossLv) 关首领解锁"
+            }
+        }
+        switch lang {
+        case .en: return "Crack campaign vaults to collect this 3D loot"
+        case .ru: return "Взламывай сейфы кампании, чтобы открыть эту добычу"
+        case .uk: return "Зламуй сейфи кампанії, щоб відкрити цю здобич"
+        case .es: return "Abre bóvedas de campaña para conseguirlo"
+        case .de: return "Knacke Kampagnen-Tresore zum Freischalten"
+        case .fr: return "Ouvrez des coffres de campagne pour l'obtenir"
+        case .ja: return "キャンペーンの金庫を解錠して収集しよう"
+        case .zh: return "破解战役保险箱即可收集此宝藏"
+        }
+    }
+
+    func dialStyleName(_ style: DialStyle) -> String {
+        switch (lang, style) {
+        case (.en, .classic): return "Classic Steel"
+        case (.en, .brass): return "24K Brass"
+        case (.en, .cyberNeon): return "Cyber Neon"
+        case (.en, .obsidianRuby): return "Obsidian Ruby"
+        case (.en, .royalEmerald): return "Royal Emerald"
+
+        case (.ru, .classic): return "Классика"
+        case (.ru, .brass): return "Латунь 24K"
+        case (.ru, .cyberNeon): return "Кибер-неон"
+        case (.ru, .obsidianRuby): return "Обсидиан-рубин"
+        case (.ru, .royalEmerald): return "Королевский изумруд"
+
+        case (.uk, .classic): return "Класика"
+        case (.uk, .brass): return "Латунь 24K"
+        case (.uk, .cyberNeon): return "Кібер-неон"
+        case (.uk, .obsidianRuby): return "Обсидіан-рубін"
+        case (.uk, .royalEmerald): return "Королівський смарагд"
+
+        case (.es, .classic): return "Acero Clásico"
+        case (.es, .brass): return "Latón 24K"
+        case (.es, .cyberNeon): return "Neón Cibernético"
+        case (.es, .obsidianRuby): return "Rubí Obsidiana"
+        case (.es, .royalEmerald): return "Esmeralda Real"
+
+        case (.de, .classic): return "Klassik-Stahl"
+        case (.de, .brass): return "24K Messing"
+        case (.de, .cyberNeon): return "Cyber-Neon"
+        case (.de, .obsidianRuby): return "Obsidian-Rubin"
+        case (.de, .royalEmerald): return "Königssmaragd"
+
+        case (.fr, .classic): return "Acier Classique"
+        case (.fr, .brass): return "Laiton 24K"
+        case (.fr, .cyberNeon): return "Néon Cyber"
+        case (.fr, .obsidianRuby): return "Rubis Obsidienne"
+        case (.fr, .royalEmerald): return "Émeraude Royale"
+
+        case (.ja, .classic): return "クラシックスチール"
+        case (.ja, .brass): return "24Kブラス"
+        case (.ja, .cyberNeon): return "サイバーネオン"
+        case (.ja, .obsidianRuby): return "オブシディアンルビー"
+        case (.ja, .royalEmerald): return "ロイヤルエメラルド"
+
+        case (.zh, .classic): return "经典精钢"
+        case (.zh, .brass): return "24K黄铜"
+        case (.zh, .cyberNeon): return "赛博霓虹"
+        case (.zh, .obsidianRuby): return "黑曜红宝石"
+        case (.zh, .royalEmerald): return "皇家祖母绿"
+        }
+    }
+
+    var dialEquippedLabel: String {
+        switch lang {
+        case .en: return "EQUIPPED"
+        case .ru: return "АКТИВЕН"
+        case .uk: return "АКТИВНИЙ"
+        case .es: return "ACTIVO"
+        case .de: return "AKTIV"
+        case .fr: return "ACTIF"
+        case .ja: return "装着中"
+        case .zh: return "已装备"
+        }
+    }
+
+    func unlockAtStarsLabel(_ stars: Int) -> String {
+        switch lang {
+        case .en: return "Earn \(stars) ★ to equip (3D preview active)"
+        case .ru: return "Набери \(stars) ★ для разблокировки (превью в 3D)"
+        case .uk: return "Набери \(stars) ★ для розблокування (прев'ю в 3D)"
+        case .es: return "Consigue \(stars) ★ para equipar (vista 3D)"
+        case .de: return "Sammle \(stars) ★ zum Ausrüsten (3D-Vorschau)"
+        case .fr: return "Obtenez \(stars) ★ pour équiper (aperçu 3D)"
+        case .ja: return "\(stars) ★ で装備解放（3Dプレビュー中）"
+        case .zh: return "集齐 \(stars) ★ 解锁装备（正在 3D 预览）"
+        }
+    }
+
+    var gameCenterButtonLabel: String {
+        switch lang {
+        case .en: return "GAME CENTER"
+        case .ru: return "GAME CENTER"
+        case .uk: return "GAME CENTER"
+        case .es: return "GAME CENTER"
+        case .de: return "GAME CENTER"
+        case .fr: return "GAME CENTER"
+        case .ja: return "GAME CENTER"
+        case .zh: return "GAME CENTER"
         }
     }
 }

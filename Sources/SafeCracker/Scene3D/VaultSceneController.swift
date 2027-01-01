@@ -13,6 +13,7 @@ final class VaultSceneController {
         case gameplay
         case trophiesOpen
         case trophiesLocked
+        case dialPreview
     }
 
     private struct ChapterVaultRig {
@@ -74,6 +75,7 @@ final class VaultSceneController {
     // Caches to eliminate runtime allocations, shader hitches & texture re-uploads (locked 60 FPS!)
     private struct DialMaterialKey: Hashable {
         let chapter: VaultChapter
+        let style: DialStyle
         let blind: Bool
     }
     private var chapterRigs: [VaultChapter: ChapterVaultRig] = [:]
@@ -82,6 +84,7 @@ final class VaultSceneController {
     private var didWarmUpGPU = false
 
     private var currentChapter: VaultChapter = .classicBank
+    private var currentDialStyle: DialStyle = .classic
     private var isBlindDial: Bool = false
     private var currentMode: PresentationMode = .menuHero
     private var isDoorOpen = false
@@ -379,7 +382,7 @@ final class VaultSceneController {
         dialAssemblyNode.addChildNode(dialBacking)
 
         let facePlane = SCNPlane(width: 2.08, height: 2.08)
-        facePlane.materials = [cachedDialMaterial(for: .classicBank, blind: false)]
+        facePlane.materials = [cachedDialMaterial(for: .classicBank, style: .classic, blind: false)]
         dialFaceNode.geometry = facePlane
         dialFaceNode.position = SCNVector3(0, 0, 0.07)
         dialAssemblyNode.addChildNode(dialFaceNode)
@@ -913,18 +916,18 @@ final class VaultSceneController {
 
     // MARK: - Caches, GPU Shader Pre-Warm & Culling
 
-    private func cachedDialMaterial(for chapter: VaultChapter, blind: Bool) -> SCNMaterial {
-        let key = DialMaterialKey(chapter: chapter, blind: blind)
+    private func cachedDialMaterial(for chapter: VaultChapter, style: DialStyle, blind: Bool) -> SCNMaterial {
+        let key = DialMaterialKey(chapter: style == .classic ? chapter : .classicBank, style: style, blind: blind)
         if let existing = dialMaterialCache[key] {
             return existing
         }
         let mat = SCNMaterial()
         mat.lightingModel = .physicallyBased
-        mat.metalness.contents = 0.22
-        mat.roughness.contents = 0.52
+        mat.metalness.contents = style == .brass ? 0.42 : 0.24
+        mat.roughness.contents = style == .brass ? 0.36 : 0.48
         mat.diffuse.mipFilter = .linear
         mat.diffuse.maxAnisotropy = 4
-        mat.diffuse.contents = LowPolyGeometry.makeDialFaceImage(chapter: chapter, hideNumbers: blind)
+        mat.diffuse.contents = LowPolyGeometry.makeDialFaceImage(chapter: chapter, style: style, hideNumbers: blind)
         dialMaterialCache[key] = mat
         return mat
     }
@@ -934,8 +937,67 @@ final class VaultSceneController {
         isBlindDial = blind
         SCNTransaction.begin()
         SCNTransaction.disableActions = true
-        dialFaceNode.geometry?.materials = [cachedDialMaterial(for: currentChapter, blind: blind)]
+        dialFaceNode.geometry?.materials = [cachedDialMaterial(for: currentChapter, style: currentDialStyle, blind: blind)]
         SCNTransaction.commit()
+    }
+
+    func setDialStyle(_ style: DialStyle) {
+        guard style != currentDialStyle else { return }
+        currentDialStyle = style
+        let rig = cachedRig(for: currentChapter)
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 0.20
+        applyDialFinish(rig: rig, style: style)
+        SCNTransaction.commit()
+    }
+
+    private func applyDialFinish(rig: ChapterVaultRig, style: DialStyle) {
+        switch style {
+        case .classic:
+            glowRingNode.geometry?.firstMaterial?.diffuse.contents = rig.bezelColor
+            glowRingNode.geometry?.firstMaterial?.emission.contents = rig.bezelEmit
+            dialOuterNode.geometry?.firstMaterial?.diffuse.contents = rig.dialRingColor
+            hubOuterNode.geometry?.firstMaterial?.diffuse.contents = rig.hubOuterColor
+            hubBrassRimNode.geometry?.firstMaterial?.diffuse.contents = rig.hubRimColor
+            pointerNode.geometry?.firstMaterial?.diffuse.contents = rig.pointerColor
+        case .brass:
+            let gold = PlatformColor(red: 0.96, green: 0.74, blue: 0.22, alpha: 1.0)
+            let darkBronze = PlatformColor(red: 0.26, green: 0.17, blue: 0.06, alpha: 1.0)
+            glowRingNode.geometry?.firstMaterial?.diffuse.contents = gold
+            glowRingNode.geometry?.firstMaterial?.emission.contents = PlatformColor(red: 0.45, green: 0.30, blue: 0.05, alpha: 1.0)
+            dialOuterNode.geometry?.firstMaterial?.diffuse.contents = gold
+            hubOuterNode.geometry?.firstMaterial?.diffuse.contents = darkBronze
+            hubBrassRimNode.geometry?.firstMaterial?.diffuse.contents = PlatformColor(red: 1.0, green: 0.86, blue: 0.42, alpha: 1.0)
+            pointerNode.geometry?.firstMaterial?.diffuse.contents = PlatformColor(red: 0.92, green: 0.20, blue: 0.20, alpha: 1.0)
+        case .cyberNeon:
+            let cyan = PlatformColor(red: 0.12, green: 0.96, blue: 0.86, alpha: 1.0)
+            let deepNavy = PlatformColor(red: 0.06, green: 0.12, blue: 0.20, alpha: 1.0)
+            glowRingNode.geometry?.firstMaterial?.diffuse.contents = cyan
+            glowRingNode.geometry?.firstMaterial?.emission.contents = PlatformColor(red: 0.04, green: 0.48, blue: 0.44, alpha: 1.0)
+            dialOuterNode.geometry?.firstMaterial?.diffuse.contents = PlatformColor(red: 0.14, green: 0.24, blue: 0.34, alpha: 1.0)
+            hubOuterNode.geometry?.firstMaterial?.diffuse.contents = deepNavy
+            hubBrassRimNode.geometry?.firstMaterial?.diffuse.contents = cyan
+            pointerNode.geometry?.firstMaterial?.diffuse.contents = cyan
+        case .obsidianRuby:
+            let ruby = PlatformColor(red: 0.98, green: 0.20, blue: 0.30, alpha: 1.0)
+            let jet = PlatformColor(red: 0.07, green: 0.07, blue: 0.10, alpha: 1.0)
+            glowRingNode.geometry?.firstMaterial?.diffuse.contents = ruby
+            glowRingNode.geometry?.firstMaterial?.emission.contents = PlatformColor(red: 0.48, green: 0.06, blue: 0.12, alpha: 1.0)
+            dialOuterNode.geometry?.firstMaterial?.diffuse.contents = PlatformColor(red: 0.14, green: 0.12, blue: 0.15, alpha: 1.0)
+            hubOuterNode.geometry?.firstMaterial?.diffuse.contents = jet
+            hubBrassRimNode.geometry?.firstMaterial?.diffuse.contents = ruby
+            pointerNode.geometry?.firstMaterial?.diffuse.contents = ruby
+        case .royalEmerald:
+            let emerald = PlatformColor(red: 0.14, green: 0.90, blue: 0.54, alpha: 1.0)
+            let gold = PlatformColor(red: 0.99, green: 0.80, blue: 0.28, alpha: 1.0)
+            glowRingNode.geometry?.firstMaterial?.diffuse.contents = emerald
+            glowRingNode.geometry?.firstMaterial?.emission.contents = PlatformColor(red: 0.05, green: 0.40, blue: 0.22, alpha: 1.0)
+            dialOuterNode.geometry?.firstMaterial?.diffuse.contents = gold
+            hubOuterNode.geometry?.firstMaterial?.diffuse.contents = PlatformColor(red: 0.05, green: 0.18, blue: 0.13, alpha: 1.0)
+            hubBrassRimNode.geometry?.firstMaterial?.diffuse.contents = gold
+            pointerNode.geometry?.firstMaterial?.diffuse.contents = gold
+        }
+        dialFaceNode.geometry?.materials = [cachedDialMaterial(for: currentChapter, style: style, blind: isBlindDial)]
     }
 
     private func cachedLootNode(for item: LootItem) -> SCNNode {
@@ -965,8 +1027,11 @@ final class VaultSceneController {
             let rig = cachedRig(for: chapter)
             objectsToPrepare.append(rig.bodyNode)
             objectsToPrepare.append(rig.doorNode)
-            objectsToPrepare.append(cachedDialMaterial(for: chapter, blind: false))
-            objectsToPrepare.append(cachedDialMaterial(for: chapter, blind: true))
+            objectsToPrepare.append(cachedDialMaterial(for: chapter, style: .classic, blind: false))
+            objectsToPrepare.append(cachedDialMaterial(for: chapter, style: .classic, blind: true))
+        }
+        for style in DialStyle.allCases where style != .classic {
+            objectsToPrepare.append(cachedDialMaterial(for: .classicBank, style: style, blind: false))
         }
         for loot in LootItem.allCases {
             objectsToPrepare.append(cachedLootNode(for: loot))
@@ -1048,14 +1113,8 @@ final class VaultSceneController {
         interiorShowcaseNode.scale = SCNVector3(rig.interiorScale, rig.interiorScale, rig.interiorScale)
         interiorShowcaseNode.position = rig.interiorOffset
 
-        // Apply chapter dial material & metallic accent finishes
-        glowRingNode.geometry?.firstMaterial?.diffuse.contents = rig.bezelColor
-        glowRingNode.geometry?.firstMaterial?.emission.contents = rig.bezelEmit
-        dialOuterNode.geometry?.firstMaterial?.diffuse.contents = rig.dialRingColor
-        hubOuterNode.geometry?.firstMaterial?.diffuse.contents = rig.hubOuterColor
-        hubBrassRimNode.geometry?.firstMaterial?.diffuse.contents = rig.hubRimColor
-        pointerNode.geometry?.firstMaterial?.diffuse.contents = rig.pointerColor
-        dialFaceNode.geometry?.materials = [cachedDialMaterial(for: chapter, blind: isBlindDial)]
+        // Apply active dial style & metallic accent finishes
+        applyDialFinish(rig: rig, style: currentDialStyle)
 
         positionBolts(retracted: isDoorOpen, animated: false)
         SCNTransaction.commit()
@@ -1082,6 +1141,8 @@ final class VaultSceneController {
         case .gameplay:
             // Calibrated per-safe gameplay distance so the 00–99 dial & center HUD hub align 1:1 on ALL 5 safes!
             return rig.gameplayCameraPos
+        case .dialPreview:
+            return SCNVector3(0, 0.0, CGFloat(rig.gameplayCameraPos.z) - 0.35)
         case .trophiesOpen:
             return rig.openCameraPos
         }
@@ -1133,6 +1194,15 @@ final class VaultSceneController {
             vaultRootNode.eulerAngles = SCNVector3(0.06, -0.22, 0)
             cameraNode.position = targetClosedCameraPos(for: .trophiesLocked, rig: rig)
             SCNTransaction.commit()
+
+        case .dialPreview:
+            setDoorOpen(false, animated: animated)
+            SCNTransaction.begin()
+            SCNTransaction.animationDuration = animated ? 0.42 : 0.0
+            SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            vaultRootNode.eulerAngles = SCNVector3(0.04, -0.10, 0)
+            cameraNode.position = targetClosedCameraPos(for: .dialPreview, rig: rig)
+            SCNTransaction.commit()
         }
     }
 
@@ -1146,7 +1216,13 @@ final class VaultSceneController {
         case .wrongAttempt:
             emission = PlatformColor(red: 1.0, green: 0.16, blue: 0.18, alpha: 1.0)
         case .none:
-            emission = rig.bezelEmit
+            switch currentDialStyle {
+            case .classic: emission = rig.bezelEmit
+            case .brass: emission = PlatformColor(red: 0.45, green: 0.30, blue: 0.05, alpha: 1.0)
+            case .cyberNeon: emission = PlatformColor(red: 0.04, green: 0.48, blue: 0.44, alpha: 1.0)
+            case .obsidianRuby: emission = PlatformColor(red: 0.48, green: 0.06, blue: 0.12, alpha: 1.0)
+            case .royalEmerald: emission = PlatformColor(red: 0.05, green: 0.40, blue: 0.22, alpha: 1.0)
+            }
         }
         SCNTransaction.begin()
         SCNTransaction.animationDuration = 0.14

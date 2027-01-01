@@ -8,6 +8,57 @@ enum AppScreen: Equatable {
     case levels
 }
 
+enum ShowcaseTab: Equatable {
+    case trophies
+    case dialStyles
+}
+
+/// Star-unlocked custom 3D dial finishes (0/375 ★ progression reward!).
+enum DialStyle: String, CaseIterable, Identifiable, Hashable {
+    case classic       // 0 ★  — Chapter factory dial
+    case brass         // 30 ★ — 24K burnished gold & bronze
+    case cyberNeon     // 75 ★ — Electric cyan neon grid
+    case obsidianRuby  // 150 ★ — Stealth carbon & crimson ruby
+    case royalEmerald  // 250 ★ — Royal emerald velvet & 24K gold
+
+    var id: String { rawValue }
+
+    var requiredStars: Int {
+        switch self {
+        case .classic: return 0
+        case .brass: return 30
+        case .cyberNeon: return 75
+        case .obsidianRuby: return 150
+        case .royalEmerald: return 250
+        }
+    }
+
+    var accentColor: Color {
+        switch self {
+        case .classic: return Color(red: 0.78, green: 0.84, blue: 0.94)
+        case .brass: return Color(red: 0.99, green: 0.80, blue: 0.30)
+        case .cyberNeon: return Color(red: 0.16, green: 0.96, blue: 0.84)
+        case .obsidianRuby: return Color(red: 1.0, green: 0.30, blue: 0.38)
+        case .royalEmerald: return Color(red: 0.18, green: 0.95, blue: 0.58)
+        }
+    }
+
+    var swatchColors: [Color] {
+        switch self {
+        case .classic:
+            return [Color(red: 0.24, green: 0.28, blue: 0.38), Color(red: 0.10, green: 0.12, blue: 0.18)]
+        case .brass:
+            return [Color(red: 0.98, green: 0.78, blue: 0.30), Color(red: 0.44, green: 0.28, blue: 0.08)]
+        case .cyberNeon:
+            return [Color(red: 0.14, green: 0.94, blue: 0.84), Color(red: 0.05, green: 0.14, blue: 0.24)]
+        case .obsidianRuby:
+            return [Color(red: 0.98, green: 0.24, blue: 0.34), Color(red: 0.11, green: 0.06, blue: 0.09)]
+        case .royalEmerald:
+            return [Color(red: 0.18, green: 0.92, blue: 0.56), Color(red: 0.06, green: 0.22, blue: 0.15)]
+        }
+    }
+}
+
 enum VaultConfig {
     static let tickCount: Int = 100      // 0...99
     static let levelsPerChapter: Int = 25

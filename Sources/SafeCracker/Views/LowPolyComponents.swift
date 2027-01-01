@@ -294,7 +294,8 @@ struct LiveTimerTextView: View {
 
     var body: some View {
         if let remaining = timerModel.countdownRemaining {
-            let isUrgent = remaining <= 7.0
+            let isUrgent = remaining <= 5.0
+            let pulseFrac = isUrgent ? abs(sin(remaining * .pi * (remaining <= 2.5 ? 2.0 : 1.0))) : 0.0
             HStack(spacing: 4) {
                 Image(systemName: "timer")
                     .font(.system(size: fontSize - 3, weight: .bold))
@@ -303,9 +304,11 @@ struct LiveTimerTextView: View {
             }
             .foregroundStyle(
                 isUrgent
-                    ? Color(red: 1.0, green: 0.34, blue: 0.34)
+                    ? Color(red: 1.0, green: 0.30, blue: 0.32)
                     : Color(red: 1.0, green: 0.68, blue: 0.26)
             )
+            .scaleEffect(1.0 + CGFloat(pulseFrac) * 0.065)
+            .shadow(color: isUrgent ? Color.red.opacity(0.45 * pulseFrac) : .clear, radius: 6)
         } else {
             Text(Self.format(timerModel.elapsedTime))
                 .font(.system(size: fontSize, weight: .bold, design: .monospaced))
@@ -607,6 +610,156 @@ struct LootCollectionBadgeRow: View {
                 .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                 .foregroundStyle(isRareGroup ? activeTint.opacity(0.85) : Color.white.opacity(0.56))
                 .padding(.leading, 4)
+        }
+    }
+}
+
+/// Isolated pulsing crimson edge-vignette warning for the final 5 seconds of timed vaults.
+/// Observes TimerDisplayModel directly so 10 Hz countdown ticks never redraw ContentView (0 competing haptics!).
+struct UrgentTimerVignetteView: View {
+    @ObservedObject var timerModel: TimerDisplayModel
+    let isPlayingActive: Bool
+
+    var body: some View {
+        let remaining = isPlayingActive ? (timerModel.countdownRemaining ?? 99.0) : 99.0
+        let active = remaining > 0.0 && remaining <= 5.0
+        let urgency = active ? min(1.0, max(0.0, (5.0 - remaining) / 5.0)) : 0.0
+        let freq = remaining <= 2.5 ? 2.0 : 1.0
+        let wave = active ? (0.45 + 0.55 * abs(sin(remaining * .pi * freq))) : 0.0
+        let strength = active ? (0.28 + 0.44 * urgency) * wave : 0.0
+        let edgeColor = Color(red: 1.0, green: 0.14, blue: 0.18)
+
+        GeometryReader { geo in
+            let vBand = max(56, geo.size.height * 0.12)
+            let hBand = max(36, geo.size.width * 0.12)
+            ZStack {
+                // Top edge glow
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [edgeColor.opacity(strength * 0.95), .clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: vBand)
+                    Spacer()
+                }
+                // Bottom edge glow
+                VStack(spacing: 0) {
+                    Spacer()
+                    LinearGradient(colors: [edgeColor.opacity(strength * 0.95), .clear], startPoint: .bottom, endPoint: .top)
+                        .frame(height: vBand)
+                }
+                // Left edge glow
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [edgeColor.opacity(strength * 0.82), .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: hBand)
+                    Spacer()
+                }
+                // Right edge glow
+                HStack(spacing: 0) {
+                    Spacer()
+                    LinearGradient(colors: [edgeColor.opacity(strength * 0.82), .clear], startPoint: .trailing, endPoint: .leading)
+                        .frame(width: hBand)
+                }
+                // Subtle outer rim highlight for clear peripheral awareness
+                Rectangle()
+                    .strokeBorder(edgeColor.opacity(strength * 0.72), lineWidth: 2.5)
+            }
+        }
+        .opacity(active ? 1.0 : 0.0)
+        .animation(.linear(duration: 0.10), value: remaining)
+        .allowsHitTesting(false)
+    }
+}
+
+/// Lightweight, self-terminating low-poly diamond confetti burst for 3-star & Boss victories (zero idle GPU/CPU cost).
+struct VictoryConfettiView: View {
+    let burstID: UUID
+    let isBoss: Bool
+
+    @State private var startDate: Date = Date()
+    @State private var isActive: Bool = true
+
+    private struct Shard {
+        let angle: Double
+        let speed: Double
+        let size: CGFloat
+        let spinSpeed: Double
+        let color: Color
+        let drift: Double
+    }
+
+    private let shards: [Shard] = {
+        let palette: [Color] = [
+            Color(red: 1.0, green: 0.86, blue: 0.34),
+            Color(red: 0.99, green: 0.72, blue: 0.18),
+            Color(red: 0.18, green: 0.95, blue: 0.62),
+            Color(red: 0.45, green: 0.82, blue: 1.0),
+            Color(red: 1.0, green: 0.96, blue: 0.78)
+        ]
+        var list: [Shard] = []
+        for i in 0..<34 {
+            let frac = Double(i) / 34.0
+            let spread = -Double.pi * 0.88 + frac * Double.pi * 0.76
+            let jitter = sin(Double(i * 19 + 7)) * 0.18
+            let speed = 210.0 + abs(cos(Double(i * 13 + 3))) * 240.0
+            let sz = CGFloat(6.0 + abs(sin(Double(i * 11))) * 5.5)
+            let spin = (i % 2 == 0 ? 1.0 : -1.0) * (4.0 + Double(i % 5) * 1.4)
+            let drift = sin(Double(i * 23)) * 28.0
+            list.append(Shard(angle: spread + jitter, speed: speed, size: sz, spinSpeed: spin, color: palette[i % palette.count], drift: drift))
+        }
+        return list
+    }()
+
+    var body: some View {
+        Group {
+            if isActive {
+                TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { timeline in
+                    let t = max(0.0, timeline.date.timeIntervalSince(startDate))
+                    let duration: Double = isBoss ? 2.4 : 2.0
+                    Canvas { ctx, size in
+                        guard t < duration else { return }
+                        let progress = t / duration
+                        let alpha = progress < 0.72 ? 1.0 : max(0.0, 1.0 - (progress - 0.72) / 0.28)
+                        let origin = CGPoint(x: size.width * 0.5, y: size.height * 0.34)
+                        let gravity = 460.0
+
+                        for s in shards {
+                            let vx = cos(s.angle) * s.speed + s.drift
+                            let vy = sin(s.angle) * s.speed - (isBoss ? 70.0 : 40.0)
+                            let x = origin.x + CGFloat(vx * t)
+                            let y = origin.y + CGFloat(vy * t + 0.5 * gravity * t * t)
+                            let rot = Angle.radians(s.spinSpeed * t)
+                            let scaleX = max(0.25, abs(cos(s.spinSpeed * t * 0.7)))
+
+                            var diamond = Path()
+                            let r = s.size * (isBoss ? 1.12 : 1.0)
+                            diamond.move(to: CGPoint(x: 0, y: -r))
+                            diamond.addLine(to: CGPoint(x: r * 0.72 * scaleX, y: 0))
+                            diamond.addLine(to: CGPoint(x: 0, y: r))
+                            diamond.addLine(to: CGPoint(x: -r * 0.72 * scaleX, y: 0))
+                            diamond.closeSubpath()
+
+                            var sub = ctx
+                            sub.opacity = alpha
+                            sub.translateBy(x: x, y: y)
+                            sub.rotate(by: rot)
+                            sub.fill(diamond, with: .color(s.color))
+                        }
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .onAppear { triggerBurst() }
+        .onChange(of: burstID) { triggerBurst() }
+    }
+
+    private func triggerBurst() {
+        startDate = Date()
+        isActive = true
+        let stopAfter = isBoss ? 2.45 : 2.05
+        let captured = startDate
+        DispatchQueue.main.asyncAfter(deadline: .now() + stopAfter) {
+            if startDate == captured {
+                isActive = false
+            }
         }
     }
 }

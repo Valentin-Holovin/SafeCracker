@@ -265,6 +265,29 @@ struct SettingsOverlayView: View {
                         isOn: $engine.isPinnedOnTop
                     )
                     #endif
+
+                    if engine.gameCenter.isAuthenticated {
+                        Button(action: { engine.gameCenter.presentDashboard() }) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "trophy.fill")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.30))
+                                Text(l.gameCenterButtonLabel)
+                                    .font(.system(size: 11.5, weight: .heavy, design: .monospaced))
+                                    .tracking(0.8)
+                                    .foregroundStyle(Color.white.opacity(0.92))
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundStyle(Color.white.opacity(0.45))
+                            }
+                            .padding(.horizontal, 12)
+                            .frame(height: 36)
+                            .background(CutCornerShape(cut: 6).fill(Color.white.opacity(0.06)))
+                            .overlay(CutCornerShape(cut: 6).strokeBorder(Color(red: 0.99, green: 0.80, blue: 0.30).opacity(0.45), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
 
                 FacetedGoldButton(
@@ -445,63 +468,306 @@ struct HowToPlayOverlayView: View {
     }
 }
 
-/// Bottom selector panel for the dedicated 3D Trophies Gallery screen.
+/// Bottom 2-tab panel for the dedicated 3D Showcase screen:
+/// Tab 1: All 9 3D Trophies (4 regular + 5 boss relics with live 360° spin!)
+/// Tab 2: 5 Star-Unlocked 3D Dial Styles (0★ / 30★ / 75★ / 150★ / 250★ with live 3D close-up & test-spin!)
 struct TrophiesBottomPanel: View {
     @ObservedObject var engine: SafeGameEngine
+    var compact: Bool = false
 
     var body: some View {
         let l = engine.l10n
+        VStack(spacing: compact ? 8 : 11) {
+            // 2-Tab Selector: TROPHIES (0/9) | DIAL STYLES (1/5)
+            HStack(spacing: 8) {
+                showcaseTabButton(
+                    icon: "trophy.fill",
+                    title: l.showcaseTabTrophies,
+                    badge: "\(engine.discoveredLoot.count)/\(LootItem.allCases.count)",
+                    tint: Color(red: 0.99, green: 0.80, blue: 0.30),
+                    isSelected: engine.showcaseTab == .trophies
+                ) {
+                    engine.selectShowcaseTab(.trophies)
+                }
+
+                showcaseTabButton(
+                    icon: "dial.medium.fill",
+                    title: l.showcaseTabDials,
+                    badge: "\(engine.unlockedDialStylesCount)/\(DialStyle.allCases.count)",
+                    tint: Color(red: 0.20, green: 0.94, blue: 0.82),
+                    isSelected: engine.showcaseTab == .dialStyles
+                ) {
+                    engine.selectShowcaseTab(.dialStyles)
+                }
+            }
+
+            if engine.showcaseTab == .trophies {
+                trophiesContent(l: l)
+            } else {
+                dialStylesContent(l: l)
+            }
+        }
+        .padding(.horizontal, compact ? 14 : 18)
+    }
+
+    private func showcaseTabButton(
+        icon: String,
+        title: String,
+        badge: String,
+        tint: Color,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(isSelected ? tint : Color.white.opacity(0.45))
+
+                Text(title)
+                    .font(.system(size: 10.5, weight: .heavy, design: .rounded))
+                    .tracking(0.6)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .foregroundStyle(isSelected ? Color.white : Color.white.opacity(0.56))
+
+                Spacer(minLength: 2)
+
+                Text(badge)
+                    .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
+                    .foregroundStyle(isSelected ? Color(red: 0.08, green: 0.10, blue: 0.14) : Color.white.opacity(0.62))
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, 5.5)
+                    .padding(.vertical, 2)
+                    .background(CutCornerShape(cut: 3).fill(isSelected ? tint : Color.white.opacity(0.10)))
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity)
+            .frame(height: compact ? 32 : 35)
+            .background(CutCornerShape(cut: 7).fill(isSelected ? tint.opacity(0.16) : Color.white.opacity(0.05)))
+            .overlay(
+                CutCornerShape(cut: 7)
+                    .strokeBorder(isSelected ? tint.opacity(0.85) : Color.white.opacity(0.12), lineWidth: isSelected ? 1.4 : 1.0)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func trophiesContent(l: L10n) -> some View {
         let item = engine.trophyInspectItem
         let isUnlocked = engine.discoveredLoot.contains(item)
+        let cardH: CGFloat = compact ? 44 : 50
 
-        VStack(spacing: 12) {
-            VStack(spacing: 4) {
-                Text(isUnlocked ? l.lootTitle(item) : l.lockedTreasureTitle)
-                    .font(.system(size: 17, weight: .black, design: .rounded))
-                    .tracking(1.3)
-                    .foregroundStyle(isUnlocked ? Color(red: 0.99, green: 0.80, blue: 0.30) : Color.white.opacity(0.55))
+        VStack(spacing: compact ? 7 : 10) {
+            VStack(spacing: 3) {
+                HStack(spacing: 6) {
+                    if item.isRare {
+                        Image(systemName: "crown.fill")
+                            .font(.system(size: 11, weight: .black))
+                            .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.30))
+                    }
+                    Text(isUnlocked ? l.lootTitle(item) : l.lockedTreasureTitle)
+                        .font(.system(size: compact ? 14.5 : 16, weight: .black, design: .rounded))
+                        .tracking(1.1)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .foregroundStyle(
+                            isUnlocked
+                                ? (item.isRare ? Color(red: 0.99, green: 0.80, blue: 0.30) : Color(red: 0.45, green: 0.84, blue: 1.0))
+                                : Color.white.opacity(0.58)
+                        )
+                }
 
-                Text(isUnlocked ? "\(l.lootSubtitle(item))  •  \(l.inspect3DHint)" : l.lockedTreasureHint)
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                Text(isUnlocked ? "\(l.lootSubtitle(item))  •  \(l.inspect3DHint)" : l.lockedLootHint(for: item))
+                    .font(.system(size: compact ? 10 : 10.5, weight: .medium, design: .rounded))
                     .foregroundStyle(Color.white.opacity(0.60))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .multilineTextAlignment(.center)
             }
 
-            HStack(spacing: 8) {
-                ForEach(LootItem.rareItems) { candidate in
-                    let unlocked = engine.discoveredLoot.contains(candidate)
-                    let selected = (candidate == item)
-                    Button(action: { engine.selectTrophyInGallery(candidate) }) {
-                        VStack(spacing: 4) {
-                            if unlocked {
-                                Text(candidate.shareEmoji)
-                                    .font(.system(size: 20))
-                            } else {
-                                Image(systemName: "lock.fill")
-                                    .font(.system(size: 15, weight: .bold))
-                                    .foregroundStyle(Color.white.opacity(0.32))
+            // Row 1: 4 Regular Vault Treasures
+            VStack(alignment: .leading, spacing: 4) {
+                Text(l.regularTreasuresHeader)
+                    .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                    .tracking(1.0)
+                    .foregroundStyle(Color.white.opacity(0.42))
+
+                HStack(spacing: compact ? 6 : 8) {
+                    ForEach(LootItem.regularItems) { candidate in
+                        trophyTile(candidate, selected: candidate == item, height: cardH)
+                    }
+                }
+            }
+
+            // Row 2: 5 Rare Boss Relics
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 4) {
+                    Image(systemName: "crown.fill")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.30).opacity(0.85))
+                    Text(l.rareBossRelicsHeader)
+                        .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                        .tracking(1.0)
+                        .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.30).opacity(0.78))
+                }
+
+                HStack(spacing: compact ? 5 : 7) {
+                    ForEach(LootItem.rareItems) { candidate in
+                        trophyTile(candidate, selected: candidate == item, height: cardH)
+                    }
+                }
+            }
+        }
+    }
+
+    private func trophyTile(_ candidate: LootItem, selected: Bool, height: CGFloat) -> some View {
+        let unlocked = engine.discoveredLoot.contains(candidate)
+        let accent = candidate.isRare
+            ? Color(red: 0.99, green: 0.80, blue: 0.30)
+            : Color(red: 0.42, green: 0.82, blue: 1.0)
+
+        return Button(action: { engine.selectTrophyInGallery(candidate) }) {
+            VStack(spacing: 2) {
+                if unlocked {
+                    Text(candidate.shareEmoji)
+                        .font(.system(size: compact ? 16 : 18))
+                } else {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: compact ? 11 : 12.5, weight: .bold))
+                        .foregroundStyle(Color.white.opacity(0.30))
+                }
+
+                if let bossLv = candidate.bossLevel {
+                    Text("\(bossLv)")
+                        .font(.system(size: 8.5, weight: .heavy, design: .monospaced))
+                        .foregroundStyle(unlocked ? accent : Color.white.opacity(0.36))
+                } else {
+                    DiamondShape()
+                        .fill(unlocked ? accent : Color.white.opacity(0.14))
+                        .frame(width: 5, height: 5)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .background(
+                CutCornerShape(cut: 7)
+                    .fill(
+                        selected
+                            ? accent.opacity(0.18)
+                            : Color(red: 0.14, green: 0.17, blue: 0.24)
+                    )
+            )
+            .overlay(
+                CutCornerShape(cut: 7)
+                    .strokeBorder(
+                        selected
+                            ? accent.opacity(0.95)
+                            : Color.white.opacity(unlocked ? 0.22 : 0.10),
+                        lineWidth: selected ? 1.7 : 1.0
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func dialStylesContent(l: L10n) -> some View {
+        let style = engine.previewedDialStyle
+        let unlocked = engine.isDialStyleUnlocked(style)
+        let equipped = (engine.selectedDialStyle == style)
+
+        VStack(spacing: compact ? 9 : 12) {
+            VStack(spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(l.dialStyleName(style).uppercased())
+                        .font(.system(size: compact ? 14.5 : 16, weight: .black, design: .rounded))
+                        .tracking(1.1)
+                        .foregroundStyle(style.accentColor)
+
+                    if equipped {
+                        Text(l.dialEquippedLabel)
+                            .font(.system(size: 8.5, weight: .black, design: .monospaced))
+                            .foregroundStyle(Color(red: 0.08, green: 0.10, blue: 0.14))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(CutCornerShape(cut: 3).fill(Color(red: 0.18, green: 0.94, blue: 0.62)))
+                    }
+                }
+
+                Text(unlocked ? l.inspect3DHint : l.unlockAtStarsLabel(style.requiredStars))
+                    .font(.system(size: compact ? 10 : 10.5, weight: .medium, design: .rounded))
+                    .foregroundStyle(unlocked ? Color.white.opacity(0.62) : Color(red: 0.99, green: 0.80, blue: 0.30).opacity(0.85))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+
+            HStack(spacing: compact ? 6 : 8) {
+                ForEach(DialStyle.allCases) { candidate in
+                    let isUnlocked = engine.isDialStyleUnlocked(candidate)
+                    let isEquipped = (engine.selectedDialStyle == candidate)
+                    let isPreviewed = (engine.previewedDialStyle == candidate)
+
+                    Button(action: { engine.selectDialStyleInShowcase(candidate) }) {
+                        VStack(spacing: compact ? 4 : 6) {
+                            ZStack {
+                                Circle()
+                                    .fill(
+                                        LinearGradient(
+                                            colors: candidate.swatchColors,
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
+                                    )
+                                    .frame(width: compact ? 28 : 32, height: compact ? 28 : 32)
+                                    .overlay(
+                                        Circle()
+                                            .strokeBorder(candidate.accentColor.opacity(isUnlocked ? 0.95 : 0.45), lineWidth: 1.8)
+                                    )
+                                    .shadow(color: isPreviewed ? candidate.accentColor.opacity(0.55) : .clear, radius: 6)
+
+                                if isEquipped {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 11, weight: .black))
+                                        .foregroundStyle(Color.white)
+                                        .shadow(color: Color.black.opacity(0.7), radius: 2)
+                                } else if !isUnlocked {
+                                    Image(systemName: "lock.fill")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundStyle(Color.white.opacity(0.78))
+                                }
                             }
-                            DiamondShape()
-                                .fill(unlocked ? Color(red: 0.98, green: 0.78, blue: 0.28) : Color.white.opacity(0.14))
-                                .frame(width: 6, height: 6)
+
+                            HStack(spacing: 2) {
+                                Image(systemName: "star.fill")
+                                    .font(.system(size: 7.5, weight: .bold))
+                                Text("\(candidate.requiredStars)")
+                                    .font(.system(size: 9.5, weight: .heavy, design: .monospaced))
+                            }
+                            .foregroundStyle(
+                                isUnlocked
+                                    ? Color(red: 0.99, green: 0.80, blue: 0.30)
+                                    : Color.white.opacity(0.45)
+                            )
                         }
                         .frame(maxWidth: .infinity)
-                        .frame(height: 56)
+                        .frame(height: compact ? 64 : 74)
                         .background(
                             CutCornerShape(cut: 8)
                                 .fill(
-                                    selected
-                                        ? Color(red: 0.98, green: 0.78, blue: 0.28).opacity(0.18)
-                                        : Color(red: 0.15, green: 0.18, blue: 0.25)
+                                    isPreviewed
+                                        ? candidate.accentColor.opacity(0.16)
+                                        : Color(red: 0.14, green: 0.17, blue: 0.24)
                                 )
                         )
                         .overlay(
                             CutCornerShape(cut: 8)
                                 .strokeBorder(
-                                    selected
-                                        ? Color(red: 0.99, green: 0.80, blue: 0.30).opacity(0.95)
-                                        : Color.white.opacity(unlocked ? 0.22 : 0.10),
-                                    lineWidth: selected ? 1.8 : 1.0
+                                    isPreviewed
+                                        ? candidate.accentColor.opacity(0.95)
+                                        : Color.white.opacity(isUnlocked ? 0.20 : 0.10),
+                                    lineWidth: isPreviewed ? 1.8 : 1.0
                                 )
                         )
                     }
@@ -509,7 +775,6 @@ struct TrophiesBottomPanel: View {
                 }
             }
         }
-        .padding(.horizontal, 18)
     }
 }
 

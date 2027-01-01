@@ -1448,7 +1448,12 @@ enum LowPolyGeometry {
 
     // MARK: - High-DPI Procedural Dial Face (100% Cross-Platform CoreGraphics + CoreText!)
 
-    static func makeDialFaceImage(tickCount: Int = VaultConfig.tickCount, chapter: VaultChapter = .classicBank, hideNumbers: Bool = false) -> CGImage? {
+    static func makeDialFaceImage(
+        tickCount: Int = VaultConfig.tickCount,
+        chapter: VaultChapter = .classicBank,
+        style: DialStyle = .classic,
+        hideNumbers: Bool = false
+    ) -> CGImage? {
         let width = 1024
         let height = 1024
         let cs = CGColorSpaceCreateDeviceRGB()
@@ -1479,62 +1484,113 @@ enum LowPolyGeometry {
         let zeroColor: CGColor
         let labelColor: CGColor
 
-        switch chapter {
-        case .classicBank:
+        switch style {
+        case .brass:
             bgPalette = [
-                PlatformColor(red: 0.19, green: 0.22, blue: 0.30, alpha: 1.0).cgColor,
-                PlatformColor(red: 0.12, green: 0.14, blue: 0.20, alpha: 1.0).cgColor,
-                PlatformColor(red: 0.08, green: 0.10, blue: 0.15, alpha: 1.0).cgColor
+                PlatformColor(red: 0.34, green: 0.23, blue: 0.09, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.21, green: 0.14, blue: 0.06, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.12, green: 0.08, blue: 0.03, alpha: 1.0).cgColor
             ]
-            ringColor = PlatformColor(red: 0.98, green: 0.77, blue: 0.28, alpha: 0.85).cgColor
-            majorTickCol = PlatformColor(red: 0.99, green: 0.82, blue: 0.38, alpha: 0.98).cgColor
-            mediumTickCol = PlatformColor(red: 0.94, green: 0.84, blue: 0.58, alpha: 0.72).cgColor
-            zeroColor = PlatformColor(red: 1.0, green: 0.84, blue: 0.36, alpha: 1.0).cgColor
-            labelColor = PlatformColor(white: 0.94, alpha: 0.94).cgColor
-        case .obsidianStealth:
+            ringColor = PlatformColor(red: 1.0, green: 0.85, blue: 0.38, alpha: 0.96).cgColor
+            majorTickCol = PlatformColor(red: 1.0, green: 0.88, blue: 0.48, alpha: 0.98).cgColor
+            mediumTickCol = PlatformColor(red: 0.92, green: 0.72, blue: 0.30, alpha: 0.78).cgColor
+            zeroColor = PlatformColor(red: 1.0, green: 0.95, blue: 0.68, alpha: 1.0).cgColor
+            labelColor = PlatformColor(red: 1.0, green: 0.93, blue: 0.74, alpha: 0.96).cgColor
+
+        case .cyberNeon:
             bgPalette = [
-                PlatformColor(red: 0.12, green: 0.13, blue: 0.16, alpha: 1.0).cgColor,
-                PlatformColor(red: 0.07, green: 0.08, blue: 0.10, alpha: 1.0).cgColor,
-                PlatformColor(red: 0.04, green: 0.04, blue: 0.06, alpha: 1.0).cgColor
+                PlatformColor(red: 0.06, green: 0.15, blue: 0.24, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.03, green: 0.08, blue: 0.15, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.02, green: 0.04, blue: 0.09, alpha: 1.0).cgColor
             ]
-            ringColor = PlatformColor(red: 0.74, green: 0.80, blue: 0.90, alpha: 0.76).cgColor
-            majorTickCol = PlatformColor(red: 0.84, green: 0.88, blue: 0.96, alpha: 0.94).cgColor
-            mediumTickCol = PlatformColor(white: 0.65, alpha: 0.60).cgColor
-            zeroColor = PlatformColor(red: 1.0, green: 0.42, blue: 0.38, alpha: 1.0).cgColor
-            labelColor = PlatformColor(white: 0.88, alpha: 0.92).cgColor
-        case .cyberVault:
+            ringColor = PlatformColor(red: 0.12, green: 0.98, blue: 0.88, alpha: 0.96).cgColor
+            majorTickCol = PlatformColor(red: 0.22, green: 1.0, blue: 0.90, alpha: 1.0).cgColor
+            mediumTickCol = PlatformColor(red: 0.24, green: 0.76, blue: 1.0, alpha: 0.78).cgColor
+            zeroColor = PlatformColor(red: 0.32, green: 1.0, blue: 0.94, alpha: 1.0).cgColor
+            labelColor = PlatformColor(red: 0.78, green: 0.99, blue: 1.0, alpha: 0.96).cgColor
+
+        case .obsidianRuby:
             bgPalette = [
-                PlatformColor(red: 0.08, green: 0.16, blue: 0.22, alpha: 1.0).cgColor,
-                PlatformColor(red: 0.05, green: 0.09, blue: 0.14, alpha: 1.0).cgColor,
-                PlatformColor(red: 0.03, green: 0.05, blue: 0.09, alpha: 1.0).cgColor
+                PlatformColor(red: 0.14, green: 0.07, blue: 0.10, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.08, green: 0.04, blue: 0.06, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.04, green: 0.02, blue: 0.03, alpha: 1.0).cgColor
             ]
-            ringColor = PlatformColor(red: 0.16, green: 0.96, blue: 0.82, alpha: 0.90).cgColor
-            majorTickCol = PlatformColor(red: 0.22, green: 0.98, blue: 0.86, alpha: 0.98).cgColor
-            mediumTickCol = PlatformColor(red: 0.30, green: 0.78, blue: 0.95, alpha: 0.70).cgColor
-            zeroColor = PlatformColor(red: 0.22, green: 0.98, blue: 0.86, alpha: 1.0).cgColor
-            labelColor = PlatformColor(red: 0.84, green: 0.98, blue: 1.0, alpha: 0.94).cgColor
-        case .royalTreasury:
+            ringColor = PlatformColor(red: 1.0, green: 0.24, blue: 0.34, alpha: 0.95).cgColor
+            majorTickCol = PlatformColor(red: 1.0, green: 0.34, blue: 0.42, alpha: 0.98).cgColor
+            mediumTickCol = PlatformColor(red: 0.86, green: 0.30, blue: 0.38, alpha: 0.68).cgColor
+            zeroColor = PlatformColor(red: 1.0, green: 0.44, blue: 0.48, alpha: 1.0).cgColor
+            labelColor = PlatformColor(red: 1.0, green: 0.88, blue: 0.90, alpha: 0.95).cgColor
+
+        case .royalEmerald:
             bgPalette = [
-                PlatformColor(red: 0.28, green: 0.10, blue: 0.14, alpha: 1.0).cgColor,
-                PlatformColor(red: 0.18, green: 0.06, blue: 0.09, alpha: 1.0).cgColor,
-                PlatformColor(red: 0.11, green: 0.04, blue: 0.06, alpha: 1.0).cgColor
+                PlatformColor(red: 0.06, green: 0.24, blue: 0.17, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.04, green: 0.14, blue: 0.10, alpha: 1.0).cgColor,
+                PlatformColor(red: 0.02, green: 0.08, blue: 0.06, alpha: 1.0).cgColor
             ]
-            ringColor = PlatformColor(red: 1.0, green: 0.84, blue: 0.34, alpha: 0.94).cgColor
-            majorTickCol = PlatformColor(red: 1.0, green: 0.86, blue: 0.38, alpha: 0.98).cgColor
-            mediumTickCol = PlatformColor(red: 0.94, green: 0.74, blue: 0.34, alpha: 0.74).cgColor
-            zeroColor = PlatformColor(red: 1.0, green: 0.90, blue: 0.45, alpha: 1.0).cgColor
-            labelColor = PlatformColor(red: 1.0, green: 0.93, blue: 0.78, alpha: 0.95).cgColor
-        case .grandMaster:
-            bgPalette = [
-                PlatformColor(red: 0.07, green: 0.20, blue: 0.15, alpha: 1.0).cgColor,
-                PlatformColor(red: 0.04, green: 0.12, blue: 0.10, alpha: 1.0).cgColor,
-                PlatformColor(red: 0.02, green: 0.06, blue: 0.05, alpha: 1.0).cgColor
-            ]
-            ringColor = PlatformColor(red: 0.20, green: 0.96, blue: 0.60, alpha: 0.92).cgColor
-            majorTickCol = PlatformColor(red: 0.99, green: 0.84, blue: 0.36, alpha: 0.98).cgColor
-            mediumTickCol = PlatformColor(red: 0.26, green: 0.88, blue: 0.58, alpha: 0.74).cgColor
-            zeroColor = PlatformColor(red: 0.22, green: 0.98, blue: 0.62, alpha: 1.0).cgColor
-            labelColor = PlatformColor(red: 0.92, green: 1.0, blue: 0.94, alpha: 0.95).cgColor
+            ringColor = PlatformColor(red: 1.0, green: 0.84, blue: 0.34, alpha: 0.96).cgColor
+            majorTickCol = PlatformColor(red: 0.24, green: 0.98, blue: 0.64, alpha: 0.98).cgColor
+            mediumTickCol = PlatformColor(red: 0.96, green: 0.80, blue: 0.34, alpha: 0.74).cgColor
+            zeroColor = PlatformColor(red: 1.0, green: 0.88, blue: 0.42, alpha: 1.0).cgColor
+            labelColor = PlatformColor(red: 0.98, green: 0.96, blue: 0.82, alpha: 0.96).cgColor
+
+        case .classic:
+            switch chapter {
+            case .classicBank:
+                bgPalette = [
+                    PlatformColor(red: 0.19, green: 0.22, blue: 0.30, alpha: 1.0).cgColor,
+                    PlatformColor(red: 0.12, green: 0.14, blue: 0.20, alpha: 1.0).cgColor,
+                    PlatformColor(red: 0.08, green: 0.10, blue: 0.15, alpha: 1.0).cgColor
+                ]
+                ringColor = PlatformColor(red: 0.98, green: 0.77, blue: 0.28, alpha: 0.85).cgColor
+                majorTickCol = PlatformColor(red: 0.99, green: 0.82, blue: 0.38, alpha: 0.98).cgColor
+                mediumTickCol = PlatformColor(red: 0.94, green: 0.84, blue: 0.58, alpha: 0.72).cgColor
+                zeroColor = PlatformColor(red: 1.0, green: 0.84, blue: 0.36, alpha: 1.0).cgColor
+                labelColor = PlatformColor(white: 0.94, alpha: 0.94).cgColor
+            case .obsidianStealth:
+                bgPalette = [
+                    PlatformColor(red: 0.12, green: 0.13, blue: 0.16, alpha: 1.0).cgColor,
+                    PlatformColor(red: 0.07, green: 0.08, blue: 0.10, alpha: 1.0).cgColor,
+                    PlatformColor(red: 0.04, green: 0.04, blue: 0.06, alpha: 1.0).cgColor
+                ]
+                ringColor = PlatformColor(red: 0.74, green: 0.80, blue: 0.90, alpha: 0.76).cgColor
+                majorTickCol = PlatformColor(red: 0.84, green: 0.88, blue: 0.96, alpha: 0.94).cgColor
+                mediumTickCol = PlatformColor(white: 0.65, alpha: 0.60).cgColor
+                zeroColor = PlatformColor(red: 1.0, green: 0.42, blue: 0.38, alpha: 1.0).cgColor
+                labelColor = PlatformColor(white: 0.88, alpha: 0.92).cgColor
+            case .cyberVault:
+                bgPalette = [
+                    PlatformColor(red: 0.08, green: 0.16, blue: 0.22, alpha: 1.0).cgColor,
+                    PlatformColor(red: 0.05, green: 0.09, blue: 0.14, alpha: 1.0).cgColor,
+                    PlatformColor(red: 0.03, green: 0.05, blue: 0.09, alpha: 1.0).cgColor
+                ]
+                ringColor = PlatformColor(red: 0.16, green: 0.96, blue: 0.82, alpha: 0.90).cgColor
+                majorTickCol = PlatformColor(red: 0.22, green: 0.98, blue: 0.86, alpha: 0.98).cgColor
+                mediumTickCol = PlatformColor(red: 0.30, green: 0.78, blue: 0.95, alpha: 0.70).cgColor
+                zeroColor = PlatformColor(red: 0.22, green: 0.98, blue: 0.86, alpha: 1.0).cgColor
+                labelColor = PlatformColor(red: 0.84, green: 0.98, blue: 1.0, alpha: 0.94).cgColor
+            case .royalTreasury:
+                bgPalette = [
+                    PlatformColor(red: 0.28, green: 0.10, blue: 0.14, alpha: 1.0).cgColor,
+                    PlatformColor(red: 0.18, green: 0.06, blue: 0.09, alpha: 1.0).cgColor,
+                    PlatformColor(red: 0.11, green: 0.04, blue: 0.06, alpha: 1.0).cgColor
+                ]
+                ringColor = PlatformColor(red: 1.0, green: 0.84, blue: 0.34, alpha: 0.94).cgColor
+                majorTickCol = PlatformColor(red: 1.0, green: 0.86, blue: 0.38, alpha: 0.98).cgColor
+                mediumTickCol = PlatformColor(red: 0.94, green: 0.74, blue: 0.34, alpha: 0.74).cgColor
+                zeroColor = PlatformColor(red: 1.0, green: 0.90, blue: 0.45, alpha: 1.0).cgColor
+                labelColor = PlatformColor(red: 1.0, green: 0.93, blue: 0.78, alpha: 0.95).cgColor
+            case .grandMaster:
+                bgPalette = [
+                    PlatformColor(red: 0.07, green: 0.20, blue: 0.15, alpha: 1.0).cgColor,
+                    PlatformColor(red: 0.04, green: 0.12, blue: 0.10, alpha: 1.0).cgColor,
+                    PlatformColor(red: 0.02, green: 0.06, blue: 0.05, alpha: 1.0).cgColor
+                ]
+                ringColor = PlatformColor(red: 0.20, green: 0.96, blue: 0.60, alpha: 0.92).cgColor
+                majorTickCol = PlatformColor(red: 0.99, green: 0.84, blue: 0.36, alpha: 0.98).cgColor
+                mediumTickCol = PlatformColor(red: 0.26, green: 0.88, blue: 0.58, alpha: 0.74).cgColor
+                zeroColor = PlatformColor(red: 0.22, green: 0.98, blue: 0.62, alpha: 1.0).cgColor
+                labelColor = PlatformColor(red: 0.92, green: 1.0, blue: 0.94, alpha: 0.95).cgColor
+            }
         }
 
         if let gradient = CGGradient(colorsSpace: cs, colors: bgPalette as CFArray, locations: [0.0, 0.72, 1.0]) {

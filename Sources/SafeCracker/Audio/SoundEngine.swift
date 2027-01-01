@@ -21,6 +21,8 @@ final class SoundEngine {
     private var pinLockBuffer: AVAudioPCMBuffer?
     private var wrongBuzzBuffer: AVAudioPCMBuffer?
     private var vaultOpenBuffer: AVAudioPCMBuffer?
+    private var timerHeartbeatBuffer: AVAudioPCMBuffer?
+    private var celebrationChimeBuffer: AVAudioPCMBuffer?
     private var idlePauseWorkItem: DispatchWorkItem?
 
     init() {
@@ -114,6 +116,14 @@ final class SoundEngine {
         play(vaultOpenBuffer, volume: 0.95)
     }
 
+    func playTimerUrgentTick(finalSeconds: Bool) {
+        play(timerHeartbeatBuffer, volume: finalSeconds ? 0.62 : 0.42)
+    }
+
+    func playCelebrationChime() {
+        play(celebrationChimeBuffer, volume: 0.78)
+    }
+
     // MARK: - Procedural Synthesis (Minimal Footprint)
 
     private func synthesizeAllBuffers() {
@@ -166,6 +176,31 @@ final class SoundEngine {
                 sample += chime * exp(-dt * 4.2)
             }
             return Float(max(-0.95, min(0.95, sample * 0.65)))
+        }
+
+        // Subtle tense mechanical stopwatch + low heartbeat double-pulse for final 5 seconds
+        timerHeartbeatBuffer = makeBuffer(duration: 0.18) { t in
+            let lub = sin(2.0 * .pi * 92.0 * t) * exp(-t * 28.0) * 0.55
+            let tick = sin(2.0 * .pi * 1950.0 * t) * exp(-t * 140.0) * 0.25
+            let t2 = max(0.0, t - 0.095)
+            let dub = t > 0.095 ? sin(2.0 * .pi * 78.0 * t2) * exp(-t2 * 34.0) * 0.42 : 0.0
+            return Float(max(-0.9, min(0.9, (lub + tick + dub) * 0.75)))
+        }
+
+        // Gleaming high golden shimmer chord for 3-star & Boss victories
+        celebrationChimeBuffer = makeBuffer(duration: 0.95) { t in
+            var s = 0.0
+            let sparkles: [(Double, Double)] = [
+                (0.00, 1046.50),
+                (0.06, 1318.51),
+                (0.12, 1567.98),
+                (0.20, 2093.00)
+            ]
+            for (st, freq) in sparkles where t >= st {
+                let dt = t - st
+                s += (sin(2.0 * .pi * freq * dt) * 0.30 + sin(2.0 * .pi * freq * 1.5 * dt) * 0.08) * exp(-dt * 5.2)
+            }
+            return Float(max(-0.9, min(0.9, s * 0.62)))
         }
     }
 

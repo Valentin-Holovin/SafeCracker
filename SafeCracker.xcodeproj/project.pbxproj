@@ -15,6 +15,7 @@
 		B00000060000000000000006 /* Sources/SafeCracker/Scene3D/LowPolyGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000060000000000000006 /* Sources/SafeCracker/Scene3D/LowPolyGeometry.swift */; };
 		B00000070000000000000007 /* Sources/SafeCracker/Scene3D/VaultSceneController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000070000000000000007 /* Sources/SafeCracker/Scene3D/VaultSceneController.swift */; };
 		B00000080000000000000008 /* Sources/SafeCracker/Engine/SafeGameEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000080000000000000008 /* Sources/SafeCracker/Engine/SafeGameEngine.swift */; };
+		B00000100000000000000010 /* Sources/SafeCracker/Engine/GameCenterManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000100000000000000010 /* Sources/SafeCracker/Engine/GameCenterManager.swift */; };
 		B00000090000000000000009 /* Sources/SafeCracker/Views/LowPolyComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000090000000000000009 /* Sources/SafeCracker/Views/LowPolyComponents.swift */; };
 		B000000A000000000000000A /* Sources/SafeCracker/Views/MenuAndOverlays.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000000A000000000000000A /* Sources/SafeCracker/Views/MenuAndOverlays.swift */; };
 		B000000B000000000000000B /* iOS/SafeCrackerIOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F000000B000000000000000B /* iOS/SafeCrackerIOSApp.swift */; };
@@ -33,6 +34,7 @@
 		F00000060000000000000006 /* Sources/SafeCracker/Scene3D/LowPolyGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Scene3D/LowPolyGeometry.swift; sourceTree = "<group>"; };
 		F00000070000000000000007 /* Sources/SafeCracker/Scene3D/VaultSceneController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Scene3D/VaultSceneController.swift; sourceTree = "<group>"; };
 		F00000080000000000000008 /* Sources/SafeCracker/Engine/SafeGameEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Engine/SafeGameEngine.swift; sourceTree = "<group>"; };
+		F00000100000000000000010 /* Sources/SafeCracker/Engine/GameCenterManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Engine/GameCenterManager.swift; sourceTree = "<group>"; };
 		F00000090000000000000009 /* Sources/SafeCracker/Views/LowPolyComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Views/LowPolyComponents.swift; sourceTree = "<group>"; };
 		F000000A000000000000000A /* Sources/SafeCracker/Views/MenuAndOverlays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SafeCracker/Views/MenuAndOverlays.swift; sourceTree = "<group>"; };
 		F000000B000000000000000B /* iOS/SafeCrackerIOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOS/SafeCrackerIOSApp.swift; sourceTree = "<group>"; };
@@ -73,6 +75,7 @@
 				F00000060000000000000006 /* Sources/SafeCracker/Scene3D/LowPolyGeometry.swift */,
 				F00000070000000000000007 /* Sources/SafeCracker/Scene3D/VaultSceneController.swift */,
 				F00000080000000000000008 /* Sources/SafeCracker/Engine/SafeGameEngine.swift */,
+				F00000100000000000000010 /* Sources/SafeCracker/Engine/GameCenterManager.swift */,
 				F00000090000000000000009 /* Sources/SafeCracker/Views/LowPolyComponents.swift */,
 				F000000A000000000000000A /* Sources/SafeCracker/Views/MenuAndOverlays.swift */,
 			);
@@ -171,6 +174,7 @@
 				B00000060000000000000006 /* Sources/SafeCracker/Scene3D/LowPolyGeometry.swift in Sources */,
 				B00000070000000000000007 /* Sources/SafeCracker/Scene3D/VaultSceneController.swift in Sources */,
 				B00000080000000000000008 /* Sources/SafeCracker/Engine/SafeGameEngine.swift in Sources */,
+				B00000100000000000000010 /* Sources/SafeCracker/Engine/GameCenterManager.swift in Sources */,
 				B00000090000000000000009 /* Sources/SafeCracker/Views/LowPolyComponents.swift in Sources */,
 				B000000A000000000000000A /* Sources/SafeCracker/Views/MenuAndOverlays.swift in Sources */,
 				B000000B000000000000000B /* iOS/SafeCrackerIOSApp.swift in Sources */,

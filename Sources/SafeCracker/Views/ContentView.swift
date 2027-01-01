@@ -114,10 +114,10 @@ struct ContentView: View {
                         .padding(.bottom, 14)
 
                 case .trophies:
-                    TrophiesBottomPanel(engine: engine)
-                        .padding(.top, 6)
+                    TrophiesBottomPanel(engine: engine, compact: true)
+                        .padding(.top, 4)
                         .transition(.opacity.combined(with: .move(edge: .bottom)))
-                    Spacer(minLength: 14)
+                    Spacer(minLength: 10)
 
                 case .levels:
                     LevelsBottomPanel(engine: engine)
@@ -125,6 +125,21 @@ struct ContentView: View {
                         .transition(.opacity.combined(with: .move(edge: .bottom)))
                     Spacer(minLength: 12)
                 }
+            }
+
+            // Pulsing crimson edge warning in the final 5 seconds of timed levels (keeps haptics 100% pure!)
+            UrgentTimerVignetteView(
+                timerModel: engine.timerModel,
+                isPlayingActive: engine.screen == .playing && engine.phase == .playing
+            )
+            .ignoresSafeArea()
+
+            // Low-poly diamond confetti burst on 3-star & Boss victories
+            if engine.screen == .playing,
+               (engine.phase == .unlocking || engine.phase == .cracked),
+               let burstID = engine.celebrationBurstID {
+                VictoryConfettiView(burstID: burstID, isBoss: engine.isCurrentLevelBoss || engine.currentLoot.isRare)
+                    .ignoresSafeArea()
             }
 
             // Modals (Settings + 8 Languages & How-To-Play Guide)
@@ -278,11 +293,22 @@ struct ContentView: View {
                         .tracking(1.4)
                         .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.30))
 
-                    if engine.screen == .levels {
+                    if engine.screen == .levels || (engine.screen == .trophies && engine.showcaseTab == .dialStyles) {
                         HStack(spacing: 3) {
                             Image(systemName: "star.fill")
                                 .font(.system(size: 9, weight: .bold))
                             Text("\(engine.totalStarsEarned)/\(VaultConfig.maxTotalStars)")
+                                .font(.system(size: 10, weight: .heavy, design: .monospaced))
+                        }
+                        .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.30))
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(CutCornerShape(cut: 4).fill(Color(red: 0.99, green: 0.80, blue: 0.30).opacity(0.14)))
+                    } else if engine.screen == .trophies {
+                        HStack(spacing: 3) {
+                            Image(systemName: "trophy.fill")
+                                .font(.system(size: 9, weight: .bold))
+                            Text("\(engine.discoveredLoot.count)/\(LootItem.allCases.count)")
                                 .font(.system(size: 10, weight: .heavy, design: .monospaced))
                         }
                         .foregroundStyle(Color(red: 0.99, green: 0.80, blue: 0.30))
@@ -296,7 +322,16 @@ struct ContentView: View {
             Spacer()
 
             HStack(spacing: 5) {
-                if engine.screen == .playing {
+                if engine.screen == .menu {
+                    FacetedIconButton(
+                        systemName: "trophy.fill",
+                        isActive: true,
+                        activeColor: Color(red: 0.99, green: 0.80, blue: 0.30),
+                        tooltip: l.trophies
+                    ) {
+                        engine.enterTrophies()
+                    }
+                } else if engine.screen == .playing {
                     FacetedIconButton(
                         systemName: "arrow.counterclockwise",
                         isActive: false,
@@ -737,7 +772,7 @@ struct ContentView: View {
         case .playing:
             if engine.phase == .cracked { return engine.isEndlessMode ? 268 : 240 }
             return !engine.activeModifiers.isEmpty ? 310 : 334
-        case .trophies: return 388
+        case .trophies: return 316
         case .levels: return 216
         }
     }
@@ -747,6 +782,9 @@ struct ContentView: View {
             return engine.activeChapter.accentColor
         }
         if engine.screen == .trophies {
+            if engine.showcaseTab == .dialStyles {
+                return engine.previewedDialStyle.accentColor
+            }
             return engine.discoveredLoot.contains(engine.trophyInspectItem)
                 ? Color(red: 0.98, green: 0.75, blue: 0.22)
                 : Color(red: 0.30, green: 0.48, blue: 0.88)

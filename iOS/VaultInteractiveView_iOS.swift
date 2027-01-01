@@ -36,7 +36,9 @@ struct VaultInteractiveView_iOS: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: InteractiveVaultUIView, context: Context) {
-        uiView.isDoorOpenForTurntable = (engine.screen == .playing && engine.phase == .cracked) || engine.screen == .trophies
+        uiView.isDoorOpenForTurntable =
+            (engine.screen == .playing && engine.phase == .cracked) ||
+            (engine.screen == .trophies && engine.showcaseTab == .trophies)
     }
 }
 

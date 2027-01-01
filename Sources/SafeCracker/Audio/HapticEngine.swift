@@ -131,6 +131,23 @@ final class HapticEngine {
         }
     }
 
+    /// Subtle rhythmic heartbeat pulse during the final 5 seconds of a timed vault.
+    func playTimerHeartbeat(urgent: Bool) {
+        performer.perform(urgent ? .levelChange : .alignment, performanceTime: .now)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.11) { [weak self] in
+            self?.performer.perform(.alignment, performanceTime: .now)
+        }
+    }
+
+    /// Extra sparkle ripple on 3-star or Boss vault victories.
+    func playCelebrationBurst() {
+        for (idx, delay) in [0.0, 0.08, 0.17, 0.28].enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.performer.perform(idx == 3 ? .generic : .levelChange, performanceTime: .now)
+            }
+        }
+    }
+
     /// Subtle UI click for buttons / toggles.
     func playUIClick() {
         performer.perform(.alignment, performanceTime: .now)
@@ -161,6 +178,9 @@ final class HapticEngine {
     private var pinLockedPlayer: CHHapticPatternPlayer?
     private var wrongAttemptPlayer: CHHapticPatternPlayer?
     private var vaultUnlockPlayer: CHHapticPatternPlayer?
+    private var heartbeatNormalPlayer: CHHapticPatternPlayer?
+    private var heartbeatUrgentPlayer: CHHapticPatternPlayer?
+    private var celebrationPlayer: CHHapticPatternPlayer?
     private var rumblePlayer: CHHapticAdvancedPatternPlayer?
     private var isRumbling = false
 
@@ -372,6 +392,25 @@ final class HapticEngine {
             CHHapticEvent(eventType: .hapticContinuous, parameters: [.init(parameterID: .hapticIntensity, value: 0.85), .init(parameterID: .hapticSharpness, value: 0.22)], relativeTime: 0.30, duration: 0.36)
         ])
 
+        // Rhythmic lub-dub heartbeat during final 5 seconds of timed vaults (never loud enough to mask dial ticks)
+        heartbeatNormalPlayer = makePlayer(on: eng, events: [
+            CHHapticEvent(eventType: .hapticTransient, parameters: [.init(parameterID: .hapticIntensity, value: 0.34), .init(parameterID: .hapticSharpness, value: 0.18)], relativeTime: 0.00),
+            CHHapticEvent(eventType: .hapticTransient, parameters: [.init(parameterID: .hapticIntensity, value: 0.24), .init(parameterID: .hapticSharpness, value: 0.14)], relativeTime: 0.12)
+        ])
+
+        heartbeatUrgentPlayer = makePlayer(on: eng, events: [
+            CHHapticEvent(eventType: .hapticTransient, parameters: [.init(parameterID: .hapticIntensity, value: 0.52), .init(parameterID: .hapticSharpness, value: 0.22)], relativeTime: 0.00),
+            CHHapticEvent(eventType: .hapticTransient, parameters: [.init(parameterID: .hapticIntensity, value: 0.36), .init(parameterID: .hapticSharpness, value: 0.16)], relativeTime: 0.105)
+        ])
+
+        // Sparkling celebration cascade for 3-star & Boss victories
+        celebrationPlayer = makePlayer(on: eng, events: [
+            CHHapticEvent(eventType: .hapticTransient, parameters: [.init(parameterID: .hapticIntensity, value: 0.55), .init(parameterID: .hapticSharpness, value: 0.82)], relativeTime: 0.00),
+            CHHapticEvent(eventType: .hapticTransient, parameters: [.init(parameterID: .hapticIntensity, value: 0.72), .init(parameterID: .hapticSharpness, value: 0.72)], relativeTime: 0.07),
+            CHHapticEvent(eventType: .hapticTransient, parameters: [.init(parameterID: .hapticIntensity, value: 0.90), .init(parameterID: .hapticSharpness, value: 0.58)], relativeTime: 0.15),
+            CHHapticEvent(eventType: .hapticTransient, parameters: [.init(parameterID: .hapticIntensity, value: 0.60), .init(parameterID: .hapticSharpness, value: 0.90)], relativeTime: 0.26)
+        ])
+
         // Authentic mechanical safe gate drop on the exact secret digit:
         // ONE-SHOT deep, heavy low-pitched tumbler clunk + tiny 55ms settle (no endless loud phone buzzer!).
         let gateDropEvents: [CHHapticEvent] = [
@@ -516,6 +555,17 @@ final class HapticEngine {
     func playVaultUnlock() {
         stopTargetRumble()
         if fire({ self.vaultUnlockPlayer }) { return }
+        notificationGen.notificationOccurred(.success)
+    }
+
+    func playTimerHeartbeat(urgent: Bool) {
+        if fire({ urgent ? self.heartbeatUrgentPlayer : self.heartbeatNormalPlayer }) { return }
+        lightImpact.prepare()
+        lightImpact.impactOccurred(intensity: urgent ? 0.58 : 0.38)
+    }
+
+    func playCelebrationBurst() {
+        if fire({ self.celebrationPlayer }) { return }
         notificationGen.notificationOccurred(.success)
     }
 
